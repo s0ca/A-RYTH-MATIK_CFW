@@ -11,7 +11,7 @@ constexpr uint8_t displayData = 0x40;
 constexpr uint8_t dataPerTransfer = 31;  // Wire's 32-byte buffer also holds the control byte.
 constexpr uint32_t standardBus = 100000UL;
 constexpr uint32_t fastBusRate = 400000UL;
-}  // namespace
+}
 
 bool PageOled::begin() {
   // SSD1306 128x64, internal charge pump and horizontal addressing.
