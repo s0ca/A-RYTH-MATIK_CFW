@@ -13,7 +13,7 @@ Le Trigger Looper transforme l’A‑RYTH‑MATIK en looper de triggers sur **si
 | `RST` | Triggers 0–5 V pour enregistrer en prise ou demander un fill en lecture. |
 
 1. Branche `OUT 1` sur l’entrée trigger d’un kick. À l’allumage, le module attend une horloge externe sur le pattern A.
-2. Pour jouer sans horloge externe, maintiens l’encodeur enfoncé, tourne d’un cran à droite et relâche. Clique sur **Source** pour passer à `INT`, puis sélectionne **Retour**. Le tempo interne démarre à 120 BPM.
+2. Pour jouer sans horloge externe, maintiens l’encodeur enfoncé, tourne d’un cran à droite et relâche. Clique sur **Source** pour passer à `INT`, puis sélectionne **Back**. Le tempo interne démarre à 120 BPM.
 3. Sélectionne la piste 1, clique pour l’armer et attends `REC`. Tape quatre coups espacés d’un temps. La boucle les rejoue à partir du prochain pas 1.
 
 Le menu propose aussi **Tempo** (40 à 240 BPM), **Stop** et **Start**. Stop coupe les sorties et ramène la tête de lecture au début. Start joue le pas 1 immédiatement en `INT` ou au prochain front de `CLK` en `EXT`. La LED suit l’horloge active. En `INT`, les signaux sur `CLK` sont ignorés.
@@ -29,21 +29,21 @@ Le menu propose aussi **Tempo** (40 à 240 BPM), **Stop** et **Start**. Stop cou
 | Maintenir et tourner à gauche, puis relâcher | Ouvrir `MUTE`. |
 | Maintenir et tourner à droite, puis relâcher | Ouvrir le menu caché. |
 
-Si l’encodeur tourne à l’envers, maintiens-le enfoncé et tourne d’un cran à gauche pour atteindre le menu. Clique sur **Encodeur normal** ou **Encodeur inverse** pour basculer le sens. Le réglage prend effet immédiatement et est conservé en EEPROM au rallumage.
+Si l’encodeur tourne à l’envers, maintiens-le enfoncé et tourne d’un cran à gauche pour atteindre le menu. Clique sur **Encoder Normal** ou **Encoder Reverse** pour basculer le sens. Le réglage prend effet immédiatement et est conservé en EEPROM au rallumage.
 
 ## Enregistrer et annuler une prise
 
 - **Un tour.** Clique pour afficher `ARM`. Une nouvelle pression relâchée avant le pas 1 annule l’armement. Au pas 1, `REC` s’affiche. Tape sur l’encodeur ou envoie des triggers dans `RST`. Les frappes apparaissent avec des cases évidées, puis rejoignent le pattern à la fin du tour.
 - **Overdub continu.** Maintiens environ une seconde et relâche pour afficher `ARM+`. Au pas 1, `DUB` s’affiche. Tu peux ajouter des frappes pendant autant de tours que tu veux. Chaque nouveau pas joue au prochain passage. Maintiens à nouveau environ une seconde et relâche pour terminer et sauvegarder. La lecture continue à la même position.
-- **Annuler un overdub.** Dans le menu, **Annuler overdub** indique le pattern et la piste concernés. La commande retire les pas ajoutés par le dernier overdub qui a changé le pattern. Le motif de départ et les pas retravaillés par la suite sont conservés. Une seule prise peut être annulée, et l’historique repart à vide à l’allumage.
+- **Annuler un overdub.** Dans le menu, **Undo overdub** indique le pattern et la piste concernés. La commande retire les pas ajoutés par le dernier overdub qui a changé le pattern. Le motif de départ et les pas retravaillés par la suite sont conservés. Une seule prise peut être annulée, et l’historique repart à vide à l’allumage.
 
 Le looper quantifie une frappe vers le pas courant ou le suivant, selon la moitié de l’intervalle d’horloge où elle arrive. Avec un seul front reçu, il utilise le pas courant. Plusieurs frappes au même pas activent la même case. Les sorties ordinaires produisent des impulsions d’environ 10 ms. En `EXT`, espace les fronts d’au moins 12 ms pour laisser le temps aux sorties de redescendre.
 
 ## Placer des pas et des ratchets
 
-1. Sélectionne une piste, ouvre le menu caché et clique sur **Editer piste N**.
+1. Sélectionne une piste, ouvre le menu caché et clique sur **Edit track N**.
 2. Tourne pour déplacer le cadre sur les 16 pas. Clique pour activer ou désactiver la case sélectionnée. Une case pleine est active.
-3. Sur un pas, maintiens l’encodeur enfoncé et tourne pour ouvrir ses réglages de ratchet. Tourne pour choisir **1 à 16 coups**. Clique pour passer à l’**étalement** (25, 50, 75 ou 100 % du pas), puis à la **courbe** (régulière ou accélérée). Clique encore pour revenir à la grille.
+3. Sur un pas, maintiens l’encodeur enfoncé et tourne pour ouvrir ses réglages de ratchet. Tourne pour choisir **Hits** (1 à 16 coups). Clique pour passer à l’**Spread** (25, 50, 75 ou 100 % du pas), puis à la **courbe** (**Even** pour une courbe régulière, **Accelerating** pour une courbe accélérée). Clique encore pour revenir à la grille.
 4. Maintiens environ une seconde, puis relâche pour quitter et sauvegarder. Tu peux éditer avec l’horloge arrêtée ou sans câble sur `CLK` et `RST`.
 
 Un étalement plus court rapproche les coups. En courbe accélérée, les intervalles raccourcissent pendant le roulement. Avec deux coups, il n’y a qu’un intervalle et les deux courbes donnent le même résultat. En `EXT`, un ratchet utilise la dernière durée de pas mesurée. Après le premier front, le pas joue un seul coup. Un front anticipé coupe le roulement en cours. Si l’étalement ne laisse pas au moins 0,75 ms entre tous les coups, le looper réduit le nombre joué.
@@ -58,8 +58,8 @@ Maintiens environ une seconde et relâche pour revenir à la grille principale. 
 
 ### Patterns A/B et fills
 
-- **Changer de pattern.** Dans **Patterns A/B**, clique sur **Jouer A** ou **Jouer B**. Le changement se fait au prochain pas 1. Avec le transport arrêté ou avant le premier front, il prend effet tout de suite.
-- **Créer une variation.** Sélectionne **Copier A>B** ou **Copier B>A**, maintiens environ une seconde, puis relâche. La copie remplace les six pistes et les ratchets du pattern de destination.
+- **Changer de pattern.** Dans **Patterns A/B**, clique sur **Play A** ou **Play B**. Le changement se fait au prochain pas 1. Avec le transport arrêté ou avant le premier front, il prend effet tout de suite.
+- **Créer une variation.** Sélectionne **Copy A>B** ou **Copy B>A**, maintiens environ une seconde, puis relâche. La copie remplace les six pistes et les ratchets du pattern de destination.
 - **Jouer un fill.** En `PLAY`, un trigger sur `RST` affiche `FILL+`. Au pas 1, l’autre pattern joue pendant un tour et l’écran affiche `FILL`. Le pattern de départ reprend ensuite. Un pattern de variation vide ne lance pas de fill. Les triggers reçus pendant le fill sont ignorés jusqu’au retour du pattern principal.
 
 En prise, `RST` enregistre les frappes. Armer une prise annule les demandes de fill et de changement de pattern en attente.
@@ -72,10 +72,10 @@ Règle l’horloge sur `INT` à 120 BPM. Branche `OUT 1` sur un kick, `OUT 2` su
 |---|---|---|
 | Kick | 1, 5, 9, 13 | Mêmes pas |
 | Caisse claire | 5, 13 | Ajoute 14 et 16 |
-| Charley | 3, 7, 11, 15 | Pas 15 sur **4 coups, 50 %, accélérée** |
+| Charley | 3, 7, 11, 15 | Pas 15 sur **4 coups, 50 %, Accelerating** |
 
 1. Reviens sur A. Envoie un trigger sur `RST` vers le pas 8. B joue au prochain pas 1 pendant un tour, puis A reprend.
-2. Toujours sur A, sélectionne **Jouer B** au milieu d’un tour. B démarre au pas 1 et reste actif. Le roulement revient à chaque mesure.
+2. Toujours sur A, sélectionne **Play B** au milieu d’un tour. B démarre au pas 1 et reste actif. Le roulement revient à chaque mesure.
 3. Ouvre `MUTE` et coupe le kick. Change de pattern ou lance un fill. Le kick reste muet jusqu’à ce que tu réactives sa piste.
 
 ## Sauvegarder et effacer
@@ -83,7 +83,7 @@ Règle l’horloge sur `INT` à 120 BPM. Branche `OUT 1` sur un kick, `OUT 2` su
 A et B sont enregistrés séparément en EEPROM avec leurs pistes et leurs ratchets. Une prise terminée, la sortie de l’éditeur, une copie, un effacement ou une annulation de prise sauvegardent le pattern concerné. Au démarrage, le looper recharge A et B et revient sur A en `EXT`. Les sauvegardes des versions à un seul pattern sont relues dans A. En cas de coupure pendant l’écriture, le module peut reprendre la sauvegarde précédente.
 
 - **Vider une piste.** Sélectionne-la sur l’écran principal, maintiens l’encodeur au moins deux secondes, puis relâche.
-- **Vider le pattern actif.** Dans le menu, sélectionne **Effacer A (2 s)** ou **Effacer B (2 s)**. Maintiens au moins deux secondes, puis relâche. L’effacement se sauvegarde automatiquement.
+- **Vider le pattern actif.** Dans le menu, sélectionne **Clear A (2 s)** ou **Clear B (2 s)**. Maintiens au moins deux secondes, puis relâche. L’effacement se sauvegarde automatiquement.
 
 ## Installer le firmware
 

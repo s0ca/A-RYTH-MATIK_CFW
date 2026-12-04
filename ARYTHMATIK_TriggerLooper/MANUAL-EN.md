@@ -4,8 +4,6 @@
 
 Trigger Looper turns the A‑RYTH‑MATIK into a **six-track, 16-step trigger looper**. You can record hits, place steps by hand, program ratchets, and switch between patterns A and B. At four steps per beat, the loop lasts one bar in 4/4.
 
-The OLED uses a few French menu labels. They appear in parentheses below so you can find them on the module.
-
 ## First patch
 
 | Jack | Connection |
@@ -15,7 +13,7 @@ The OLED uses a few French menu labels. They appear in parentheses below so you 
 | `RST` | 0–5 V triggers to record hits during a take or request a fill during playback. |
 
 1. Connect `OUT 1` to a kick voice's trigger input. At power-up the module waits for an external clock on pattern A.
-2. To play without an external clock, hold the encoder, turn it one detent clockwise, and release. Click **Source** to select `INT`, then choose **Back (Retour)**. The internal tempo starts at 120 BPM.
+2. To play without an external clock, hold the encoder, turn it one detent clockwise, and release. Click **Source** to select `INT`, then choose **Back**. The internal tempo starts at 120 BPM.
 3. Select track 1, click to arm it, and wait for `REC`. Tap four hits, one per beat. The loop plays them back starting at the next step 1.
 
 The menu also has **Tempo** (40 to 240 BPM), **Stop**, and **Start**. Stop silences the outputs and rewinds the playhead. Start plays step 1 immediately in `INT` or on the next `CLK` edge in `EXT`. The clock LED follows the active source. In `INT`, signals on `CLK` are ignored.
@@ -31,21 +29,21 @@ The menu also has **Tempo** (40 to 240 BPM), **Stop**, and **Start**. Stop silen
 | Hold and turn counterclockwise, then release | Open `MUTE`. |
 | Hold and turn clockwise, then release | Open the hidden menu. |
 
-If the encoder turns the wrong way, hold it and turn one detent counterclockwise to reach the hidden menu. Click **Encodeur normal** or **Encodeur inverse** to toggle the direction. The change takes effect immediately and is saved to EEPROM across power cycles.
+If the encoder turns the wrong way, hold it and turn one detent counterclockwise to reach the hidden menu. Click **Encoder Normal** or **Encoder Reverse** to toggle the direction. The change takes effect immediately and is saved to EEPROM across power cycles.
 
 ## Record and undo a take
 
 - **One-loop take.** Click to show `ARM`. Click again and release before step 1 to disarm. At step 1, `REC` appears. Tap the encoder or send triggers to `RST`. Hits appear as hollow cells and join the pattern at the end of the loop.
 - **Continuous overdub.** Hold for about one second and release to show `ARM+`. At step 1, `DUB` appears. Add hits for as many loops as you like. Each new step plays the next time the playhead reaches it. Hold for another second and release to finish and save. Playback continues from the same position.
-- **Undo an overdub.** In the menu, **Undo overdub (Annuler overdub)** shows the affected pattern and track. It removes the steps added by the last overdub that changed the pattern. It preserves the original notes and any steps you worked on afterward. One take can be undone. The undo history clears at power-up.
+- **Undo an overdub.** In the menu, **Undo overdub** shows the affected pattern and track. It removes the steps added by the last overdub that changed the pattern. It preserves the original notes and any steps you worked on afterward. One take can be undone. The undo history clears at power-up.
 
 The looper quantizes a hit to the current or next step according to which half of the clock interval it falls in. After just one clock edge, it uses the current step. Multiple hits on the same step activate the same cell. A standard output trigger lasts about 10 ms. In `EXT`, allow at least 12 ms between clock edges so the outputs have time to go low.
 
 ## Place steps and ratchets
 
-1. Select a track, open the hidden menu, and click **Edit track N (Editer piste N)**.
+1. Select a track, open the hidden menu, and click **Edit track N**.
 2. Turn to move the outline across the 16 steps. Click to toggle the outlined step. A filled cell is active.
-3. On a step, hold the encoder and turn to open its ratchet settings. Turn to choose **1 to 16 hits (Coups)**. Click to move to **Spread (Etalement)** (25, 50, 75, or 100% of the step), then to the **curve** (even or accelerating). Click again to return to the grid.
+3. On a step, hold the encoder and turn to open its ratchet settings. Turn to choose **Hits** (1 to 16). Click to move to **Spread** (25, 50, 75, or 100% of the step), then to the **curve** (**Even** or **Accelerating**). Click again to return to the grid.
 4. Hold for about one second and release to exit and save. You can edit with the clock stopped or with nothing patched to `CLK` or `RST`.
 
 A shorter spread puts the hits closer together. With the accelerating curve, the intervals get shorter as the roll progresses. Two hits have only one interval, so both curves sound the same. In `EXT`, ratchets use the last measured step duration. The first clock edge plays a single hit. An early clock edge cuts the current roll short. If the spread does not allow at least 0.75 ms between all hits, the looper plays fewer of them.
@@ -60,8 +58,8 @@ Hold for about one second and release to return to the main grid. Mutes follow t
 
 ### A/B patterns and fills
 
-- **Switch patterns.** In **Patterns A/B**, click **Play A (Jouer A)** or **Play B (Jouer B)**. The switch happens at the next step 1. It takes effect immediately while stopped or before the first clock edge.
-- **Create a variation.** Select **Copy A>B (Copier A>B)** or **Copy B>A (Copier B>A)**, hold for about one second, and release. Copying replaces all six tracks and ratchets in the destination pattern.
+- **Switch patterns.** In **Patterns A/B**, click **Play A** or **Play B**. The switch happens at the next step 1. It takes effect immediately while stopped or before the first clock edge.
+- **Create a variation.** Select **Copy A>B** or **Copy B>A**, hold for about one second, and release. Copying replaces all six tracks and ratchets in the destination pattern.
 - **Play a fill.** In `PLAY`, a trigger on `RST` displays `FILL+`. At step 1, the other pattern plays for one loop and the display shows `FILL`. The original pattern then resumes. An empty variation does not trigger a fill. Triggers received during the fill are ignored until the main pattern returns.
 
 During a take, `RST` records hits. Arming a take cancels any queued fill or pattern switch.
@@ -74,10 +72,10 @@ Set the clock to `INT` at 120 BPM. Patch `OUT 1` to a kick, `OUT 2` to a snare o
 |---|---|---|
 | Kick | 1, 5, 9, 13 | Same steps |
 | Snare | 5, 13 | Add 14 and 16 |
-| Hi-hat | 3, 7, 11, 15 | Step 15 at **4 hits, 50%, accelerating** |
+| Hi-hat | 3, 7, 11, 15 | Step 15 at **4 hits, 50%, Accelerating** |
 
 1. Return to A. Send a trigger to `RST` around step 8. B plays for one loop from the next step 1, then A resumes.
-2. While on A, select **Play B (Jouer B)** partway through a loop. B starts at step 1 and stays active. The roll repeats every bar.
+2. While on A, select **Play B** partway through a loop. B starts at step 1 and stays active. The roll repeats every bar.
 3. Open `MUTE` and mute the kick. Switch patterns or trigger a fill. The kick stays silent until you unmute it.
 
 ## Save and clear patterns
@@ -85,7 +83,7 @@ Set the clock to `INT` at 120 BPM. Patch `OUT 1` to a kick, `OUT 2` to a snare o
 A and B save separately to EEPROM with their tracks and ratchets. Finishing a take, leaving the editor, copying, clearing, or undoing a take saves the affected pattern. At power-up, the looper loads A and B, selects A, and starts in `EXT`. Saves from single-pattern versions are loaded into A. If power is cut during a write, the module can recover the previous save.
 
 - **Clear one track.** Select it on the main screen, hold the encoder for at least two seconds, then release.
-- **Clear the active pattern.** In the menu, select **Clear A (Effacer A)** or **Clear B (Effacer B)**. Hold for at least two seconds and release. The cleared pattern is saved automatically.
+- **Clear the active pattern.** In the menu, select **Clear A (2 s)** or **Clear B (2 s)**. Hold for at least two seconds and release. The cleared pattern is saved automatically.
 
 ## Install the firmware
 

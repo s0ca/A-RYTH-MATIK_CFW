@@ -566,24 +566,24 @@ void drawRatchetMenu(ClockMenu item, Ratchet setting, uint8_t track, uint8_t ste
   display.setCursor(0, 1);
   display.print(F("P"));
   display.print(track + 1);
-  display.print(F(" PAS "));
+  display.print(F(" STEP "));
   display.print(step + 1);
   display.drawFastHLine(0, 11, 128, PageOled::White);
 
   display.setCursor(0, 19);
   display.print(item == ClockMenu::RatchetHits ? '>' : ' ');
-  display.print(F(" Coups "));
+  display.print(F(" Hits "));
   display.print(setting.hits);
 
   display.setCursor(0, 34);
   display.print(item == ClockMenu::RatchetSpread ? '>' : ' ');
-  display.print(F(" Etalement "));
+  display.print(F(" Spread "));
   display.print(setting.quarters * 25);
   display.print('%');
 
   display.setCursor(0, 49);
   display.print(item == ClockMenu::RatchetCurve ? '>' : ' ');
-  display.print(setting.accelerating ? F(" Acceleree") : F(" Reguliere"));
+  display.print(setting.accelerating ? F(" Accelerating") : F(" Even"));
 }
 
 char bankLetter(uint8_t bank) {
@@ -600,15 +600,15 @@ void drawPatternMenu(const DisplayFrame& frame) {
   display.setCursor(0, 19);
   display.print(frame.menu == ClockMenu::PatternSwitch ? '>' : ' ');
   if (frame.switchQueued) {
-    display.print(F(" Annuler passage "));
+    display.print(F(" Cancel switch "));
   } else {
-    display.print(F(" Jouer "));
+    display.print(F(" Play "));
   }
   display.print(other);
 
   display.setCursor(0, 34);
   display.print(frame.menu == ClockMenu::PatternCopy ? '>' : ' ');
-  display.print(F(" Copier "));
+  display.print(F(" Copy "));
   display.print(current);
   display.print('>');
   display.print(other);
@@ -616,7 +616,7 @@ void drawPatternMenu(const DisplayFrame& frame) {
 
   display.setCursor(0, 49);
   display.print(frame.menu == ClockMenu::PatternBack ? '>' : ' ');
-  display.print(F(" Retour"));
+  display.print(F(" Back"));
 }
 
 void drawMenu(const DisplayFrame& frame) {
@@ -654,11 +654,11 @@ void drawMenu(const DisplayFrame& frame) {
         display.print(frame.running ? F(" Stop") : F(" Start"));
         break;
       case ClockMenu::EditTrack:
-        display.print(F(" Editer piste "));
+        display.print(F(" Edit track "));
         display.print(frame.looper.track + 1);
         break;
       case ClockMenu::UndoOverdub:
-        display.print(F(" Annuler overdub "));
+        display.print(F(" Undo overdub "));
         if (frame.undoTrackNumber) {
           display.print(bankLetter(frame.undoBank));
           display.print(frame.undoTrackNumber);
@@ -667,15 +667,15 @@ void drawMenu(const DisplayFrame& frame) {
         }
         break;
       case ClockMenu::ClearAll:
-        display.print(F(" Effacer "));
+        display.print(F(" Clear "));
         display.print(bankLetter(frame.bank));
         display.print(F(" (2 s)"));
         break;
       case ClockMenu::EncoderDirection:
-        display.print(frame.encoderReversed ? F(" Encodeur inverse") : F(" Encodeur normal"));
+        display.print(frame.encoderReversed ? F(" Encoder Reverse") : F(" Encoder Normal"));
         break;
       case ClockMenu::Exit:
-        display.print(F(" Retour"));
+        display.print(F(" Back"));
         break;
       default:
         break;
