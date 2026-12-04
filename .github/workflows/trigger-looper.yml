@@ -1,0 +1,61 @@
+name: Trigger Looper CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Nano firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: "1.5.1"
+      - name: Install build dependencies
+        run: |
+          arduino-cli core update-index
+          arduino-cli lib update-index
+          arduino-cli core install arduino:avr@1.8.8
+          arduino-cli lib install --no-deps "Adafruit GFX Library@1.12.1" "Adafruit BusIO@1.17.0" "Encoder@1.4.4"
+      - name: Compile for both Nano bootloaders
+        run: bash scripts/build-trigger-looper.sh "$RUNNER_TEMP/trigger-looper"
+      - name: Store compiled firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: trigger-looper-nano-hex
+          path: ${{ runner.temp }}/trigger-looper/Trigger-Looper-Nano.hex
+          if-no-files-found: error
+
+  release:
+    name: Publish firmware update
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: trigger-looper-release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: trigger-looper-nano-hex
+          path: ${{ runner.temp }}/trigger-looper
+      - name: Publish a patch release if the firmware changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/release-trigger-looper.sh "$RUNNER_TEMP/trigger-looper/Trigger-Looper-Nano.hex"

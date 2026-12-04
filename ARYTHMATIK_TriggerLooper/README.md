@@ -4,6 +4,8 @@
 
 [English manual](MANUAL-EN.md) · [Manuel français](MANUEL-FR.md)
 
+[Releases and HEX downloads](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases) · [Changelog EN/FR](CHANGELOG.md)
+
 ## English
 
 Six trigger tracks, one per output. Each pattern has 1–32 steps and defaults to 16. At four steps per beat, 16 steps give one bar in 4/4 and 32 give two bars.
