@@ -24,13 +24,21 @@ constexpr uint8_t debounceMs = 6;
 constexpr uint16_t holdMs = 600;
 constexpr uint8_t refreshMs = 40;
 constexpr uint8_t settingsRows = 5;
+constexpr uint8_t allPages = 0xff;
+constexpr uint8_t homeModePage = _BV(2);
+constexpr uint8_t homeOutputPage = _BV(4);
+constexpr uint8_t homeDetailsPage = _BV(5);
+constexpr uint8_t homeKnobPage = _BV(7);
+constexpr uint8_t settingsPromptPage = _BV(1);
+constexpr uint8_t settingsFieldPages = 0x7c;  // Rows 2 through 6.
+constexpr uint8_t switchRoutePage = _BV(3);
 
 using Mode = TriggerRouter::Mode;
 
 Encoder encoder(3, 2);
 PageOled display;
 TriggerRouter router;
-volatile bool displayDirty = true;
+volatile uint8_t dirtyPages = allPages;
 
 // The timing ISRs own the pulse state. The UI accesses the router atomically.
 uint8_t lastInputs = 0;
@@ -39,7 +47,7 @@ uint8_t pendingOutputs = 0;
 uint32_t pulseTime[TriggerRouter::OutputCount] = {};
 
 struct Panel {
-  bool settings = false;
+  volatile bool settings = false;  // Also read by the input ISR.
   bool editing = false;
   bool reversed = false;
   uint8_t field = 0;
@@ -49,7 +57,7 @@ Panel panel;
 Panel framePanel;
 TriggerRouter frameRouter;
 bool displayReady = false;
-uint8_t displayPage = PageOled::PageCount;
+uint8_t framePages = 0;
 uint32_t lastDraw = 0;
 long encoderPosition = 0;
 bool rawPressed = false;
@@ -95,12 +103,18 @@ ISR(PCINT0_vect) {
   // Apply a coincident reset or switch before routing the CLK edge.
   if (rising & resetMask) {
     router.onReset();
-    displayDirty = true;
   }
   if (rising & clockMask) {
     const uint32_t now = micros();
     triggerOutput(router.onClock(now), now);
-    displayDirty = true;
+  }
+  if (rising && !panel.settings) {
+    dirtyPages |= homeOutputPage;
+    if (router.mode == Mode::Interval) {
+      dirtyPages |= homeDetailsPage;
+    }
+  } else if ((rising & resetMask) && router.mode == Mode::Switch) {
+    dirtyPages |= switchRoutePage;
   }
 }
 
@@ -146,6 +160,14 @@ uint8_t fieldCount(const TriggerRouter& view) {
   }
 }
 
+uint8_t firstSettingsField(uint8_t selectedField) {
+  return selectedField < settingsRows ? 0 : selectedField - settingsRows + 1;
+}
+
+uint8_t selectedSettingsPage(uint8_t selectedField) {
+  return _BV(selectedField - firstSettingsField(selectedField) + 2);
+}
+
 long wrapPosition(long position, uint8_t count) {
   const long remainder = position % count;
   return remainder < 0 ? remainder + count : remainder;
@@ -168,10 +190,11 @@ void editValue(long delta) {
     case Mode::Interval: {
       const uint16_t increment = TriggerRouter::ThresholdIncrementMs;
       const uint16_t minValue = field == 0 ? TriggerRouter::MinThresholdMs
-                                          : router.thresholdsMs[field - 1] + increment;
+                                          : router.thresholdMs(field - 1) + increment;
       const uint16_t maxValue = field == TriggerRouter::OutputCount - 2 ? TriggerRouter::MaxThresholdMs
-                                                                       : router.thresholdsMs[field + 1] - increment;
-      router.thresholdsMs[field] = constrain(router.thresholdsMs[field] + delta * increment, minValue, maxValue);
+                                                                       : router.thresholdMs(field + 1) - increment;
+      const uint16_t value = constrain(router.thresholdMs(field) + delta * increment, minValue, maxValue);
+      router.setThresholdMs(field, value);
       break;
     }
     case Mode::Switch:
@@ -207,13 +230,30 @@ void updateEncoder() {
       const Mode selected = static_cast<Mode>(wrapPosition(mode, static_cast<uint8_t>(Mode::Count)));
       if (selected != router.mode) {
         router.selectMode(selected);
+        dirtyPages |= homeModePage | homeOutputPage | homeDetailsPage;
       }
     } else if (panel.editing) {
       editValue(delta);
+      if (panel.field == 0 && router.mode == Mode::Steps) {
+        // Length changes can reveal or hide rows.
+        dirtyPages |= settingsFieldPages;
+      } else {
+        dirtyPages |= selectedSettingsPage(panel.field);
+        if (panel.field == 0 && router.mode == Mode::Switch) {
+          dirtyPages |= switchRoutePage;
+        }
+      }
     } else {
+      const uint8_t previousField = panel.field;
       panel.field = constrain(panel.field + delta, 0L, fieldCount(router) - 1);
+      if (panel.field != previousField) {
+        if (firstSettingsField(previousField) != firstSettingsField(panel.field)) {
+          dirtyPages |= settingsFieldPages;
+        } else {
+          dirtyPages |= selectedSettingsPage(previousField) | selectedSettingsPage(panel.field);
+        }
+      }
     }
-    displayDirty = true;
   }
 }
 
@@ -232,20 +272,26 @@ void updateButton(uint32_t now) {
     return;
   }
 
-  if (buttonChangedAt - pressedAt >= holdMs) {
-    if (panel.settings) {
-      panel.settings = false;
-      panel.editing = false;
+  const bool held = buttonChangedAt - pressedAt >= holdMs;
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    if (held) {
+      if (panel.settings) {
+        panel.settings = false;
+        panel.editing = false;
+        dirtyPages = allPages;
+      } else {
+        panel.reversed = !panel.reversed;
+        dirtyPages |= homeKnobPage;
+      }
+    } else if (panel.settings) {
+      panel.editing = !panel.editing;
+      dirtyPages |= settingsPromptPage | selectedSettingsPage(panel.field);
     } else {
-      panel.reversed = !panel.reversed;
+      panel.settings = true;
+      panel.field = 0;
+      dirtyPages = allPages;
     }
-  } else if (panel.settings) {
-    panel.editing = !panel.editing;
-  } else {
-    panel.settings = true;
-    panel.field = 0;
   }
-  displayDirty = true;
 }
 
 const __FlashStringHelper* modeName(Mode mode) {
@@ -288,7 +334,7 @@ void drawHome(uint8_t row) {
       if (frameRouter.mode == Mode::Interval) {
         display.print(F("Gap: "));
         if (frameRouter.hasInterval) {
-          display.print(frameRouter.lastIntervalMs);
+          display.print(frameRouter.lastIntervalMs());
           display.print(F(" ms"));
         } else {
           display.print('-');
@@ -340,7 +386,7 @@ void drawField(uint8_t field) {
       display.print(F("OUT "));
       display.print(field + 1);
       display.print(F(" below "));
-      display.print(frameRouter.thresholdsMs[field]);
+      display.print(frameRouter.thresholdMs(field));
       display.print(F("ms"));
       break;
     case Mode::Switch:
@@ -371,7 +417,7 @@ void drawSettings(uint8_t row) {
   } else if (row == 7) {
     display.print(F("Hold: home"));
   } else {
-    const uint8_t firstField = framePanel.field < settingsRows ? 0 : framePanel.field - settingsRows + 1;
+    const uint8_t firstField = firstSettingsField(framePanel.field);
     const uint8_t field = firstField + row - 2;
     if (field < fieldCount(frameRouter)) {
       drawField(field);
@@ -391,19 +437,23 @@ void updateDisplay(uint32_t now) {
     }
   }
 
-  if (displayPage == PageOled::PageCount) {
-    if (!displayDirty || now - lastDraw < refreshMs) {
+  if (!framePages) {
+    if (!dirtyPages || now - lastDraw < refreshMs) {
       return;
     }
     lastDraw = now;
     framePanel = panel;
     ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
       frameRouter = router;
-      displayDirty = false;
+      framePages = dirtyPages;
+      dirtyPages = 0;
     }
-    displayPage = 0;
   }
 
+  uint8_t displayPage = 0;
+  while (!(framePages & _BV(displayPage))) {
+    ++displayPage;
+  }
   display.startPage(displayPage);
   display.setCursor(0, displayPage * 8);
   if (framePanel.settings) {
@@ -412,11 +462,11 @@ void updateDisplay(uint32_t now) {
     drawHome(displayPage);
   }
   if (display.sendPage()) {
-    ++displayPage;
+    framePages &= ~_BV(displayPage);
   } else {
-    displayPage = PageOled::PageCount;
+    framePages = 0;
     displayReady = false;
-    displayDirty = true;
+    dirtyPages = allPages;
     lastDraw = now;
   }
 }

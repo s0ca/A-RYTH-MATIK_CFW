@@ -18,12 +18,10 @@ class TriggerRouter {
   uint8_t groups[OutputCount] = {2, 1, 3, 0, 0, 0};
   uint8_t weights[OutputCount] = {1, 1, 1, 1, 1, 1};
   uint8_t steps[MaxSteps] = {1, 2, 3, 4, 5, 6};
-  uint16_t thresholdsMs[OutputCount - 1] = {35, 70, 120, 200, 350};
   uint8_t length = 6;
   uint8_t switchOutputs = OutputCount;
   uint8_t switchOutput = 1;
   uint8_t lastOutput = 0;
-  uint16_t lastIntervalMs = 0;
   bool hasPlayed = false;
   bool hasInterval = false;
   bool avoidRepeat = true;
@@ -72,6 +70,18 @@ class TriggerRouter {
     if (switchOutput > count) {
       switchOutput = 1;
     }
+  }
+
+  uint16_t thresholdMs(uint8_t index) const {
+    return thresholdsUs[index] / 1000UL;
+  }
+
+  void setThresholdMs(uint8_t index, uint16_t milliseconds) {
+    thresholdsUs[index] = uint32_t(milliseconds) * 1000UL;
+  }
+
+  uint16_t lastIntervalMs() const {
+    return lastIntervalUs / 1000UL;
   }
 
   uint8_t nextOutput() const {
@@ -124,6 +134,8 @@ class TriggerRouter {
   uint32_t randomState = InitialRandomState;
   bool randomSeeded = false;
   uint32_t previousClock = 0;
+  uint32_t lastIntervalUs = 0;
+  uint32_t thresholdsUs[OutputCount - 1] = {35000, 70000, 120000, 200000, 350000};
   bool havePreviousClock = false;
   uint8_t groupOutput = 0;
   uint8_t groupHits = 0;
@@ -153,9 +165,9 @@ class TriggerRouter {
     if (!hasInterval) {
       return OutputCount;
     }
-    lastIntervalMs = elapsed / 1000UL;
+    lastIntervalUs = elapsed;
     for (uint8_t i = 0; i < OutputCount - 1; ++i) {
-      if (lastIntervalMs < thresholdsMs[i]) {
+      if (elapsed < thresholdsUs[i]) {
         return i + 1;
       }
     }
