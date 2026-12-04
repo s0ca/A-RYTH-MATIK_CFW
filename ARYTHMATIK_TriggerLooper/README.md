@@ -35,6 +35,21 @@ Pour revenir sur le dernier overdub qui a ajouté des frappes, ouvre le menu cac
 - En lecture, envoie un trigger sur `RST` pour jouer l’autre pattern pendant un seul tour, à partir du prochain pas 1. L’écran affiche `FILL+` en attente puis `FILL` pendant la variation. Un pattern de variation vide ne déclenche pas de fill. Les triggers reçus pendant le fill sont ignorés jusqu’au retour du pattern principal.
 - En prise, `RST` enregistre les frappes. Armer une prise annule le fill en attente et tout changement A/B en attente. Entrer dans l’éditeur conserve également le pattern que tu as sélectionné pour le modifier.
 
+### Patch de test A/B et fill via RST
+
+Règle l’horloge sur **INT à 120 BPM**. Patche `OUT 1` vers un kick, `OUT 2` vers une caisse claire ou un clap, et `OUT 3` vers un charley fermé. Branche une source de triggers manuels sur `RST`.
+
+Programme le pattern A, puis utilise **Patterns A/B → Copier A>B**. Passe sur B pour ajouter la variation. Les numéros du tableau correspondent aux pas 1 à 16 de l’éditeur.
+
+| Voix | Pattern A | Variation B |
+|---|---|---|
+| Kick | 1, 5, 9, 13 | Garde les mêmes pas |
+| Caisse claire | 5, 13 | Ajoute les pas 14 et 16 |
+| Charley | 3, 7, 11, 15 | Règle le pas 15 sur **4 coups, 50 %, Accélérée** |
+
+1. **Fill d’un tour.** Reviens sur A. En `PLAY`, envoie un trigger sur `RST` vers le pas 8. L’écran affiche `FILL+`, puis `B FILL` au pas 1 suivant. La caisse claire et le roulement jouent la variation pendant un seul tour, puis A reprend.
+2. **Passage permanent.** Toujours sur A, sélectionne **Jouer B** au milieu d’un tour. Le module finit le tour de A, passe à B au pas 1 et y reste. Le roulement revient à chaque mesure.
+
 ## Placer des pas à la main
 
 1. Sélectionne une piste sur l’écran principal. Ouvre le menu caché en maintenant l’encodeur enfoncé et en le tournant, puis choisis **Editer piste N**.
