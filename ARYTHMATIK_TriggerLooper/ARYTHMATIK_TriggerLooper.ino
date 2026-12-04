@@ -26,24 +26,26 @@ constexpr uint8_t timerTicksPerMs = 4;
 constexpr uint8_t debounceTicks = 5;
 constexpr uint16_t longPressTicks = 600;
 constexpr uint16_t clearTicks = 2000;
+constexpr uint8_t stepsPerPage = 16;
 
 enum class ClockMenu : uint8_t {
   Patterns, Source, Tempo, Transport, EditTrack, UndoOverdub, ClearAll, EncoderDirection, Exit,
   EditTempo, EditSteps,
-  RatchetHits, RatchetSpread, RatchetCurve, PatternSwitch, PatternCopy, PatternBack, LiveMute, Closed
+  RatchetHits, RatchetSpread, RatchetCurve, PatternSwitch, PatternCopy, PatternLengthA, PatternLengthB, PatternBack,
+  EditLength, LiveMute, Closed
 };
 constexpr uint8_t clockMenuItems = static_cast<uint8_t>(ClockMenu::Exit) + 1;
-constexpr uint8_t patternMenuItems = 3;
+constexpr uint8_t patternMenuItems =
+    static_cast<uint8_t>(ClockMenu::PatternBack) - static_cast<uint8_t>(ClockMenu::PatternSwitch) + 1;
 
 Encoder encoder(3, 2);
 PageOled display;
 TriggerLooper looper;
 PatternStorage patternStorage;
 InternalClock internalClock;
-RatchetGrid ratchets;
 RatchetPlayback playback;
-TriggerLooper::Pattern alternateNotes = {};
-RatchetGrid alternateRatchets;
+TriggerLooper::Pattern noteBanks[2] = {};
+RatchetGrid ratchetBanks[2];
 
 // The ISRs own timing and recording. The UI accesses the looper atomically.
 volatile bool displayDirty = true;
@@ -51,6 +53,7 @@ volatile uint8_t dirtyBanks = 0;
 volatile bool encoderDirectionDirty = false;
 bool encoderReversed = false;
 uint8_t activeBank = 0;
+uint8_t patternLengths[2] = {TriggerLooper::DefaultLength, TriggerLooper::DefaultLength};
 bool switchQueued = false;
 bool fillQueued = false;
 bool fillPlaying = false;
@@ -67,9 +70,11 @@ bool transportRunning = true;
 bool menuOpenedOnPress = false;
 ClockMenu clockMenu = ClockMenu::Closed;
 uint8_t editStep = 0;
-uint16_t patternBeforeEdit = 0;
-uint16_t patternBeforeOverdub = 0;
-uint16_t undoSteps = 0;
+uint8_t editLength = TriggerLooper::DefaultLength;
+uint8_t editLengthBank = 0;
+TriggerLooper::Steps patternBeforeEdit = 0;
+TriggerLooper::Steps patternBeforeOverdub = 0;
+TriggerLooper::Steps undoSteps = 0;
 uint8_t undoTrack = 0;
 uint8_t undoBank = 0;
 uint8_t ratchetsBeforeEdit[TriggerLooper::StepCount];
@@ -82,11 +87,16 @@ uint8_t nextDisplayPage = PageOled::PageCount;
 
 struct DisplayFrame {
   TriggerLooper looper;
+  TriggerLooper::Pattern notes;
   ClockMenu menu;
   bool internal;
   bool running;
   uint8_t bpm;
   uint8_t editStep;
+  uint8_t patternLength;
+  uint8_t patternLengths[2];
+  uint8_t editLength;
+  uint8_t editLengthBank;
   uint8_t undoTrackNumber;
   uint8_t undoBank;
   uint8_t bank;
@@ -115,7 +125,7 @@ void setOutputs(uint8_t mask) {
   activeOutputs = mask;
 }
 
-void preserveUndoSteps(uint8_t track, uint16_t steps) {
+void preserveUndoSteps(uint8_t track, TriggerLooper::Steps steps) {
   if (activeBank == undoBank && track == undoTrack) {
     undoSteps &= ~steps;
   }
@@ -125,23 +135,12 @@ void markBankDirty(uint8_t bank) {
   dirtyBanks |= uint8_t(1) << bank;
 }
 
-void swapPatterns() {
-  for (uint8_t track = 0; track < TriggerLooper::TrackCount; ++track) {
-    const uint16_t notes = looper.pattern[track];
-    looper.pattern[track] = alternateNotes[track];
-    alternateNotes[track] = notes;
-    for (uint8_t step = 0; step < TriggerLooper::StepCount; ++step) {
-      const uint8_t setting = ratchets.data[track][step];
-      ratchets.data[track][step] = alternateRatchets.data[track][step];
-      alternateRatchets.data[track][step] = setting;
-    }
-  }
-  activeBank ^= 1;
-}
-
 bool alternateHasNotes() {
-  for (uint16_t notes : alternateNotes) {
-    if (notes) {
+  const uint8_t bank = activeBank ^ 1;
+  const uint8_t length = patternLengths[bank];
+  const TriggerLooper::Steps mask = UINT32_MAX >> (TriggerLooper::StepCount - length);
+  for (TriggerLooper::Steps notes : noteBanks[bank]) {
+    if (notes & mask) {
       return true;
     }
   }
@@ -149,26 +148,29 @@ bool alternateHasNotes() {
 }
 
 void advanceStep(uint32_t now) {
-  if (looper.step == TriggerLooper::StepCount - 1) {
+  if (looper.startsLoopOnNextClock()) {
     if (switchQueued) {
-      swapPatterns();
+      activeBank ^= 1;
       switchQueued = false;
       fillQueued = false;
     }
     fillPlaying = fillQueued && looper.mode == TriggerLooper::Play && alternateHasNotes();
     fillQueued = false;
   }
-  const uint16_t previousPattern = looper.pattern[looper.track];
-  const uint16_t previousTake = looper.take;
-  const uint8_t mask = looper.clock(now, fillPlaying ? &alternateNotes : nullptr) & ~mutedTracks;
+  TriggerLooper::Pattern& pattern = noteBanks[activeBank];
+  const TriggerLooper::Steps previousPattern = pattern[looper.track];
+  const TriggerLooper::Steps previousTake = looper.take;
+  const uint8_t audibleBank = activeBank ^ uint8_t(fillPlaying);
+  const uint8_t mask = looper.clock(now, pattern, patternLengths[audibleBank],
+                                    fillPlaying ? &noteBanks[audibleBank] : nullptr) & ~mutedTracks;
   if (previousTake && !looper.take) {
     preserveUndoSteps(looper.track, previousTake);
   }
   const uint32_t interval = useInternalClock && mask
       ? 15000000UL / internalClock.bpm
       : looper.clockPeriod();
-  setOutputs(playback.start(now, mask, looper.step, interval, fillPlaying ? alternateRatchets : ratchets));
-  if (previousPattern != looper.pattern[looper.track]) {
+  setOutputs(playback.start(now, mask, looper.step, interval, ratchetBanks[audibleBank]));
+  if (previousPattern != pattern[looper.track]) {
     markBankDirty(activeBank);
   }
   clockLedRemaining = clockLedTicks;
@@ -197,7 +199,7 @@ ISR(PCINT0_vect) {
     advanceStep(now);
   }
   if (rising & recordMask) {
-    if (looper.hit(now)) {
+    if (looper.hit(now, noteBanks[activeBank])) {
       displayDirty = true;
     } else if (looper.mode == TriggerLooper::Play && !fillPlaying && !switchQueued && alternateHasNotes()) {
       fillQueued = true;
@@ -239,12 +241,12 @@ void toggleTransport() {
 }
 
 void clearTrack(uint8_t track) {
-  preserveUndoSteps(track, UINT16_MAX);
-  if (looper.pattern[track]) {
-    looper.pattern[track] = 0;
+  preserveUndoSteps(track, UINT32_MAX);
+  if (noteBanks[activeBank][track]) {
+    noteBanks[activeBank][track] = 0;
     markBankDirty(activeBank);
   }
-  for (uint8_t& setting : ratchets.data[track]) {
+  for (uint8_t& setting : ratchetBanks[activeBank].data[track]) {
     if (setting) {
       setting = 0;
       markBankDirty(activeBank);
@@ -256,8 +258,7 @@ void undoOverdub() {
   if (!undoSteps) {
     return;
   }
-  TriggerLooper::Pattern& notes = activeBank == undoBank ? looper.pattern : alternateNotes;
-  notes[undoTrack] &= ~undoSteps;
+  noteBanks[undoBank][undoTrack] &= ~undoSteps;
   const uint8_t audibleBank = activeBank ^ uint8_t(fillPlaying);
   if (audibleBank == undoBank && looper.started && (undoSteps & TriggerLooper::stepBit(looper.step))) {
     setOutputs(playback.cancelTrack(undoTrack));
@@ -282,13 +283,14 @@ bool editingRatchet(ClockMenu item) {
 }
 
 bool viewingPatterns(ClockMenu item) {
-  return item >= ClockMenu::PatternSwitch && item <= ClockMenu::PatternBack;
+  return (item >= ClockMenu::PatternSwitch && item <= ClockMenu::PatternBack) ||
+         item == ClockMenu::EditLength;
 }
 
 void selectOtherPattern() {
   fillQueued = false;
   if (!looper.started || !transportRunning) {
-    swapPatterns();
+    activeBank ^= 1;
     switchQueued = false;
   } else {
     switchQueued = !switchQueued;
@@ -299,10 +301,9 @@ void selectOtherPattern() {
 void copyPattern() {
   switchQueued = false;
   const uint8_t destination = activeBank ^ 1;
-  for (uint8_t track = 0; track < TriggerLooper::TrackCount; ++track) {
-    alternateNotes[track] = looper.pattern[track];
-  }
-  alternateRatchets = ratchets;
+  memcpy(noteBanks[destination], noteBanks[activeBank], sizeof(TriggerLooper::Pattern));
+  ratchetBanks[destination] = ratchetBanks[activeBank];
+  patternLengths[destination] = patternLengths[activeBank];
   if (undoBank == destination) {
     undoSteps = 0;
   }
@@ -311,8 +312,8 @@ void copyPattern() {
 }
 
 void finishStepEdit() {
-  if (looper.pattern[looper.track] != patternBeforeEdit ||
-      memcmp(ratchetsBeforeEdit, ratchets.data[looper.track], sizeof ratchetsBeforeEdit) != 0) {
+  if (noteBanks[activeBank][looper.track] != patternBeforeEdit ||
+      memcmp(ratchetsBeforeEdit, ratchetBanks[activeBank].data[looper.track], sizeof ratchetsBeforeEdit) != 0) {
     markBankDirty(activeBank);
   }
   clockMenu = ClockMenu::Closed;
@@ -340,7 +341,7 @@ void scanButton() {
     if (looper.mode == TriggerLooper::Record && looper.overdub) {
       // Remember the timing of the tap, then wait to distinguish it from Stop.
       stepAtPress = looper.quantizedStep(micros());
-    } else if (looper.hit(micros())) {
+    } else if (looper.hit(micros(), noteBanks[activeBank])) {
       displayDirty = true;
     }
     return;
@@ -359,7 +360,7 @@ void scanButton() {
     if (holdTicks >= longPressTicks) {
       looper.overdub = false;
       looper.mode = TriggerLooper::Play;
-      const uint16_t added = looper.pattern[looper.track] & ~patternBeforeOverdub;
+      const TriggerLooper::Steps added = noteBanks[activeBank][looper.track] & ~patternBeforeOverdub;
       if (added) {
         undoTrack = looper.track;
         undoBank = activeBank;
@@ -367,7 +368,7 @@ void scanButton() {
         markBankDirty(activeBank);
       }
       displayDirty = true;
-    } else if (looper.addHit(stepAtPress)) {
+    } else if (looper.addHit(stepAtPress, noteBanks[activeBank])) {
       displayDirty = true;
     }
   } else if (looper.mode == TriggerLooper::Play) {
@@ -389,6 +390,16 @@ void scanButton() {
       if (holdTicks >= longPressTicks) {
         copyPattern();
       }
+    } else if (clockMenu == ClockMenu::PatternLengthA || clockMenu == ClockMenu::PatternLengthB) {
+      editLengthBank = clockMenu == ClockMenu::PatternLengthB ? 1 : 0;
+      editLength = patternLengths[editLengthBank];
+      clockMenu = ClockMenu::EditLength;
+    } else if (clockMenu == ClockMenu::EditLength) {
+      if (patternLengths[editLengthBank] != editLength) {
+        patternLengths[editLengthBank] = editLength;
+        markBankDirty(editLengthBank);
+      }
+      clockMenu = editLengthBank ? ClockMenu::PatternLengthB : ClockMenu::PatternLengthA;
     } else if (clockMenu == ClockMenu::PatternBack) {
       clockMenu = ClockMenu::Patterns;
     } else if (clockMenu == ClockMenu::Source) {
@@ -402,15 +413,15 @@ void scanButton() {
     } else if (clockMenu == ClockMenu::EditTrack) {
       switchQueued = false;
       editStep = 0;
-      patternBeforeEdit = looper.pattern[looper.track];
-      memcpy(ratchetsBeforeEdit, ratchets.data[looper.track], sizeof ratchetsBeforeEdit);
+      patternBeforeEdit = noteBanks[activeBank][looper.track];
+      memcpy(ratchetsBeforeEdit, ratchetBanks[activeBank].data[looper.track], sizeof ratchetsBeforeEdit);
       clockMenu = ClockMenu::EditSteps;
     } else if (clockMenu == ClockMenu::EditSteps || editingRatchet(clockMenu)) {
       if (holdTicks >= longPressTicks) {
         finishStepEdit();
       } else if (clockMenu == ClockMenu::EditSteps) {
-        const uint16_t step = TriggerLooper::stepBit(editStep);
-        looper.pattern[looper.track] ^= step;
+        const TriggerLooper::Steps step = TriggerLooper::stepBit(editStep);
+        noteBanks[activeBank][looper.track] ^= step;
         preserveUndoSteps(looper.track, step);
       } else if (clockMenu == ClockMenu::RatchetHits) {
         clockMenu = ClockMenu::RatchetSpread;
@@ -441,7 +452,7 @@ void scanButton() {
       fillQueued = false;
       looper.overdub = holdTicks >= longPressTicks;
       if (looper.overdub) {
-        patternBeforeOverdub = looper.pattern[looper.track];
+        patternBeforeOverdub = noteBanks[activeBank][looper.track];
       }
       looper.mode = TriggerLooper::Armed;
     }
@@ -473,16 +484,15 @@ void savePatternIfChanged() {
   TriggerLooper::Pattern pattern;
   RatchetGrid settings;
   uint8_t bank;
+  uint8_t length;
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
     bank = (dirtyBanks & 1) ? 0 : 1;
-    const TriggerLooper::Pattern& notes = bank == activeBank ? looper.pattern : alternateNotes;
-    for (uint8_t track = 0; track < TriggerLooper::TrackCount; ++track) {
-      pattern[track] = notes[track];
-    }
-    settings = bank == activeBank ? ratchets : alternateRatchets;
+    memcpy(pattern, noteBanks[bank], sizeof pattern);
+    settings = ratchetBanks[bank];
+    length = patternLengths[bank];
     dirtyBanks &= ~(uint8_t(1) << bank);
   }
-  patternStorage.save(pattern, settings, bank);
+  patternStorage.save(pattern, settings, bank, length);
 }
 
 void saveEncoderDirectionIfChanged() {
@@ -528,12 +538,14 @@ void updateEncoder() {
         internalClock.bpm = constrain(bpm, InternalClock::MinBpm, InternalClock::MaxBpm);
         displayDirty = true;
       } else if (clockMenu == ClockMenu::EditSteps) {
-        const int8_t movement = delta % TriggerLooper::StepCount;
-        editStep = (editStep + movement + TriggerLooper::StepCount) % TriggerLooper::StepCount;
+        const uint8_t length = patternLengths[activeBank];
+        const int8_t movement = delta % length;
+        editStep = (editStep + movement + length) % length;
         displayDirty = true;
       } else if (editingRatchet(clockMenu)) {
-        const uint8_t previous = ratchets.data[looper.track][editStep];
-        Ratchet setting = ratchets.get(looper.track, editStep);
+        RatchetGrid& settings = ratchetBanks[activeBank];
+        const uint8_t previous = settings.data[looper.track][editStep];
+        Ratchet setting = settings.get(looper.track, editStep);
         if (clockMenu == ClockMenu::RatchetHits) {
           setting.hits = constrain(setting.hits + delta, 1, 16);
         } else if (clockMenu == ClockMenu::RatchetSpread) {
@@ -541,10 +553,13 @@ void updateEncoder() {
         } else {
           setting.accelerating = delta > 0;
         }
-        ratchets.set(looper.track, editStep, setting);
-        if (previous != ratchets.data[looper.track][editStep]) {
+        settings.set(looper.track, editStep, setting);
+        if (previous != settings.data[looper.track][editStep]) {
           preserveUndoSteps(looper.track, TriggerLooper::stepBit(editStep));
         }
+        displayDirty = true;
+      } else if (clockMenu == ClockMenu::EditLength) {
+        editLength = constrain(editLength + delta, 1, TriggerLooper::StepCount);
         displayDirty = true;
       } else if (viewingPatterns(clockMenu)) {
         const uint8_t first = static_cast<uint8_t>(ClockMenu::PatternSwitch);
@@ -590,6 +605,24 @@ char bankLetter(uint8_t bank) {
   return 'A' + bank;
 }
 
+void drawPatternLength(const DisplayFrame& frame, uint8_t bank, uint8_t y) {
+  const bool editing = frame.menu == ClockMenu::EditLength && frame.editLengthBank == bank;
+  const ClockMenu item = bank ? ClockMenu::PatternLengthB : ClockMenu::PatternLengthA;
+  display.setCursor(0, y);
+  display.print(frame.menu == item || editing ? '>' : ' ');
+  display.print(F(" Length "));
+  display.print(bankLetter(bank));
+  display.print(' ');
+  if (editing) {
+    display.print('[');
+  }
+  display.print(editing ? frame.editLength : frame.patternLengths[bank]);
+  if (editing) {
+    display.print(']');
+  }
+  display.print(F(" steps"));
+}
+
 void drawPatternMenu(const DisplayFrame& frame) {
   const char current = bankLetter(frame.bank);
   const char other = bankLetter(frame.bank ^ 1);
@@ -597,7 +630,7 @@ void drawPatternMenu(const DisplayFrame& frame) {
   display.print(F("PATTERNS A/B"));
   display.drawFastHLine(0, 11, 128, PageOled::White);
 
-  display.setCursor(0, 19);
+  display.setCursor(0, 15);
   display.print(frame.menu == ClockMenu::PatternSwitch ? '>' : ' ');
   if (frame.switchQueued) {
     display.print(F(" Cancel switch "));
@@ -606,7 +639,7 @@ void drawPatternMenu(const DisplayFrame& frame) {
   }
   display.print(other);
 
-  display.setCursor(0, 34);
+  display.setCursor(0, 25);
   display.print(frame.menu == ClockMenu::PatternCopy ? '>' : ' ');
   display.print(F(" Copy "));
   display.print(current);
@@ -614,7 +647,10 @@ void drawPatternMenu(const DisplayFrame& frame) {
   display.print(other);
   display.print(F(" (1 s)"));
 
-  display.setCursor(0, 49);
+  drawPatternLength(frame, 0, 35);
+  drawPatternLength(frame, 1, 45);
+
+  display.setCursor(0, 55);
   display.print(frame.menu == ClockMenu::PatternBack ? '>' : ' ');
   display.print(F(" Back"));
 }
@@ -715,13 +751,13 @@ void drawLoopHeader(const DisplayFrame& frame, bool editingSteps) {
   display.setCursor(56, 1);
   if (editingSteps) {
     display.print(frame.editStep + 1);
-    display.print(F("/16"));
   } else if (view.started) {
     display.print(view.step + 1);
-    display.print(F("/16"));
   } else {
-    display.print(F("--/16"));
+    display.print(F("--"));
   }
+  display.print('/');
+  display.print(frame.patternLength);
   if (editingSteps) {
     display.setCursor(104, 1);
     display.print('x');
@@ -755,8 +791,12 @@ void drawDisplayPage(const DisplayFrame& frame) {
 
   constexpr uint8_t gridX = 15;
   constexpr uint8_t cellWidth = 7;
-  if (view.started) {
-    const uint8_t x = gridX + view.step * cellWidth;
+  const uint8_t pageStep = editingSteps ? frame.editStep : view.started ? view.step : 0;
+  const uint8_t firstStep = pageStep / stepsPerPage * stepsPerPage;
+  const uint8_t lastStep = firstStep + stepsPerPage;
+  if (view.started && view.step >= firstStep && view.step < lastStep &&
+      !(editingSteps && frame.fillPlaying)) {
+    const uint8_t x = gridX + (view.step - firstStep) * cellWidth;
     if (editingSteps) {
       display.drawFastHLine(x, 10, 5, PageOled::White);
     } else {
@@ -779,10 +819,10 @@ void drawDisplayPage(const DisplayFrame& frame) {
     if (muted) {
       display.setTextColor(PageOled::White);
     }
-    for (uint8_t step = 0; step < TriggerLooper::StepCount; ++step) {
-      const uint8_t x = gridX + step * cellWidth;
-      const uint16_t bit = TriggerLooper::stepBit(step);
-      if (view.pattern[track] & bit) {
+    for (uint8_t step = firstStep; step < lastStep && step < frame.patternLength; ++step) {
+      const uint8_t x = gridX + (step - firstStep) * cellWidth;
+      const TriggerLooper::Steps bit = TriggerLooper::stepBit(step);
+      if (frame.notes[track] & bit) {
         display.fillRect(x, y, 5, 6, PageOled::White);
       } else if (track == view.track && (view.take & bit)) {
         display.drawRect(x, y, 5, 6, PageOled::White);
@@ -820,6 +860,12 @@ void updateDisplay() {
       displayFrame.running = transportRunning;
       displayFrame.bpm = internalClock.bpm;
       displayFrame.editStep = editStep;
+      displayFrame.editLength = editLength;
+      displayFrame.editLengthBank = editLengthBank;
+      displayFrame.patternLengths[0] = patternLengths[0];
+      displayFrame.patternLengths[1] = patternLengths[1];
+      const bool gridPlaying = clockMenu == ClockMenu::Closed || clockMenu == ClockMenu::LiveMute;
+      displayFrame.patternLength = gridPlaying && looper.started ? looper.length : patternLengths[activeBank];
       displayFrame.undoTrackNumber = undoSteps ? undoTrack + 1 : 0;
       displayFrame.undoBank = undoBank;
       displayFrame.bank = activeBank;
@@ -828,10 +874,9 @@ void updateDisplay() {
       displayFrame.fillPlaying = fillPlaying;
       displayFrame.mutedTracks = mutedTracks;
       displayFrame.encoderReversed = encoderReversed;
-      if (fillPlaying && (clockMenu == ClockMenu::Closed || clockMenu == ClockMenu::LiveMute)) {
-        memcpy(displayFrame.looper.pattern, alternateNotes, sizeof alternateNotes);
-      }
-      displayFrame.ratchet = ratchets.get(looper.track, editStep);
+      const uint8_t displayBank = activeBank ^ uint8_t(fillPlaying && gridPlaying);
+      memcpy(displayFrame.notes, noteBanks[displayBank], sizeof displayFrame.notes);
+      displayFrame.ratchet = ratchetBanks[activeBank].get(looper.track, editStep);
       displayDirty = false;
     }
     nextDisplayPage = 0;
@@ -851,8 +896,6 @@ void updateDisplay() {
 
 void setup() {
   encoderReversed = PatternStorage::loadEncoderReversed();
-  patternStorage.load(looper.pattern, ratchets);
-  patternStorage.load(alternateNotes, alternateRatchets, 1);
   pinMode(clockPin, INPUT);
   pinMode(recordPin, INPUT);
   pinMode(buttonPin, INPUT_PULLUP);
@@ -862,6 +905,13 @@ void setup() {
     pinMode(ledPins[track], OUTPUT);
     digitalWrite(outputPins[track], LOW);
     digitalWrite(ledPins[track], LOW);
+  }
+
+  for (uint8_t bank = 0; bank < 2; ++bank) {
+    patternLengths[bank] = patternStorage.load(noteBanks[bank], ratchetBanks[bank], bank);
+    if (patternStorage.needsMigration(bank)) {
+      patternStorage.save(noteBanks[bank], ratchetBanks[bank], bank, patternLengths[bank]);
+    }
   }
 
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {

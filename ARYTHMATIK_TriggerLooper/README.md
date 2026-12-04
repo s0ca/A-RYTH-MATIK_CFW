@@ -6,7 +6,7 @@
 
 ## English
 
-Six 16-step trigger tracks, one per output. At four steps per beat, the loop lasts one bar in 4/4.
+Six trigger tracks, one per output. Each pattern has 1–32 steps and defaults to 16. At four steps per beat, 16 steps give one bar in 4/4 and 32 give two bars.
 
 ### Quick start
 
@@ -14,11 +14,11 @@ Six 16-step trigger tracks, one per output. At four steps per beat, the loop las
 - **Record.** Select a track and click to arm a one-loop take. Hold for about one second and release to arm continuous overdub. Recording begins at the next step 1. Tap the encoder or send triggers to `RST`. Hold for another second and release to end and save an overdub. **Undo overdub** removes the steps added in the last overdub.
 - **Edit steps and ratchets.** Choose **Edit track N** in the menu. Turn to select a step and click to toggle it. Hold and turn on a step to edit **Hits** (1–16), **Spread** (25–100%), and the curve (**Even** or **Accelerating**). Hold for about one second and release to leave the editor and save.
 - **Live mutes.** From playback, hold the encoder and turn it one detent counterclockwise. Turn to choose a track and click to mute or unmute it. Hold for about one second and release to return to the main screen. Mutes follow the outputs across patterns and fills.
-- **Patterns and fills.** Use **Patterns A/B** to copy or switch patterns. In `PLAY`, a trigger on `RST` queues the other pattern as a one-loop fill. Each pattern is saved separately to EEPROM. Use **Encoder Normal** / **Encoder Reverse** in the menu to change the encoder direction and save it.
+- **Patterns and fills.** In **Patterns A/B**, select **Length A** or **Length B** to set that pattern's length without switching playback. The grid shows up to 16 steps per page. A pattern switch or an `RST` fill starts at the next step 1 of the full loop. A fill plays the alternate pattern for its full length, then returns to step 1 of the main pattern. Both patterns and their lengths are saved separately to EEPROM. Earlier saves are imported at 16 steps. Use **Encoder Normal** / **Encoder Reverse** to save the encoder direction.
 
 ### A/B and RST fill test patch
 
-Set `INT` to 120 BPM. Patch `OUT 1` to a kick, `OUT 2` to a snare or clap, `OUT 3` to a closed hi-hat, and a manual trigger source to `RST`. Program A, select **Patterns A/B → Copy A>B**, then edit B.
+Set `INT` to 120 BPM and use 16 steps for both patterns. Patch `OUT 1` to a kick, `OUT 2` to a snare or clap, `OUT 3` to a closed hi-hat, and a manual trigger source to `RST`. Program A, select **Patterns A/B → Copy A>B**, then edit B.
 
 | Voice | Pattern A | Variation B |
 |---|---|---|
@@ -35,7 +35,7 @@ Disconnect Eurorack power before connecting the Nano over USB. Open [ARYTHMATIK_
 
 ## Français
 
-Six pistes de 16 pas, une par sortie. Avec une horloge en doubles croches, la boucle dure une mesure en 4/4.
+Six pistes, une par sortie. Chaque pattern a une longueur de 1 à 32 pas, avec 16 pas par défaut. À quatre pas par temps, 16 pas donnent une mesure en 4/4, et 32 en donnent deux.
 
 ### Choisir l’horloge
 
@@ -65,14 +65,15 @@ Pour revenir sur le dernier overdub qui a ajouté des frappes, ouvre le menu cac
 
 ### Patterns A/B et fills
 
-- Dans le menu caché, ouvre **Patterns A/B**, puis clique sur **Play A** ou **Play B**. Le passage se fait au prochain pas 1. Si l’horloge attend son premier front ou si le transport est arrêté, le choix prend effet immédiatement. L’écran indique le pattern en attente.
-- Pour créer une variation, sélectionne **Copy A>B** ou **Copy B>A**, puis maintiens l’encodeur environ une seconde et relâche. La copie remplace les six pistes et les ratchets du pattern de destination. Tu peux ensuite modifier seulement le charley ou la caisse claire et conserver le même kick dans les deux patterns.
-- En lecture, envoie un trigger sur `RST` pour jouer l’autre pattern pendant un seul tour, à partir du prochain pas 1. L’écran affiche `FILL+` en attente puis `FILL` pendant la variation. Un pattern de variation vide ne déclenche pas de fill. Les triggers reçus pendant le fill sont ignorés jusqu’au retour du pattern principal.
+- Dans le menu caché **Patterns A/B**, ouvre **Length A** ou **Length B** pour régler le pattern voulu sans changer celui en lecture. Tourne pour choisir 1 à 32 pas, puis clique pour valider. La nouvelle longueur prend effet au prochain pas 1 de ce pattern. Les pas masqués par un raccourcissement reviennent si tu rallonges le pattern.
+- Clique sur **Play A** ou **Play B**. Le changement se fait au prochain pas 1 de la boucle entière, même si les patterns ont des longueurs différentes. Si l’horloge attend son premier front ou si le transport est arrêté, le choix prend effet immédiatement.
+- Pour créer une variation, sélectionne **Copy A>B** ou **Copy B>A**, puis maintiens l’encodeur environ une seconde et relâche. La copie remplace la longueur, les six pistes et les ratchets du pattern de destination.
+- En lecture, envoie un trigger sur `RST` pour lancer l’autre pattern au prochain pas 1. Il joue sur toute sa longueur, puis le pattern principal reprend au pas 1. L’écran affiche `FILL+` en attente puis `FILL` pendant la variation. Un pattern de variation vide ne déclenche pas de fill. Les triggers reçus pendant le fill sont ignorés.
 - En prise, `RST` enregistre les frappes. Armer une prise annule le fill en attente et tout changement A/B en attente. Entrer dans l’éditeur conserve également le pattern que tu as sélectionné pour le modifier.
 
 #### Patch de test A/B et fill via RST
 
-Règle l’horloge sur **INT à 120 BPM**. Patche `OUT 1` vers un kick, `OUT 2` vers une caisse claire ou un clap, et `OUT 3` vers un charley fermé. Branche une source de triggers manuels sur `RST`.
+Règle l’horloge sur **INT à 120 BPM** avec 16 pas par pattern. Patche `OUT 1` vers un kick, `OUT 2` vers une caisse claire ou un clap, et `OUT 3` vers un charley fermé. Branche une source de triggers manuels sur `RST`.
 
 Programme le pattern A, puis utilise **Patterns A/B → Copy A>B**. Passe sur B pour ajouter la variation. Les numéros du tableau correspondent aux pas 1 à 16 de l’éditeur.
 
@@ -96,7 +97,7 @@ Un mute agit sur la sortie correspondante dans les deux patterns, y compris pend
 ### Placer des pas à la main
 
 1. Sélectionne une piste sur l’écran principal. Ouvre le menu caché en maintenant l’encodeur enfoncé et en le tournant vers la droite, puis choisis **Edit track N**.
-2. Tourne l’encodeur pour déplacer le cadre sur les 16 pas. Clique pour activer ou désactiver le pas encadré. Les pas actifs sont pleins.
+2. Tourne l’encodeur pour déplacer le cadre sur les pas du pattern. La grille montre les pas 1 à 16, puis les pas 17 à 32. Elle suit le curseur en édition et la tête de lecture en jeu. Clique pour activer ou désactiver le pas encadré.
 3. Maintiens l’encodeur environ une seconde puis relâche pour quitter et sauvegarder tes modifications.
 
 Tu peux éditer avec l’horloge arrêtée ou sans rien brancher sur `CLK` ni `RST`. Si la boucle tourne, chaque pas modifié est pris en compte au prochain passage. Pour modifier une autre piste, sélectionne-la sur l’écran principal avant de rouvrir l’éditeur.
@@ -117,7 +118,7 @@ Le premier coup suit le début du pas. En **EXT**, le module se base sur le dern
 
 ### Sauvegarde automatique
 
-Chaque pattern est sauvegardé séparément en EEPROM, avec ses six pistes et ses ratchets. Une prise terminée, la sortie de l’éditeur, une copie ou un effacement enregistrent le pattern concerné. Au démarrage, le module recharge A et B et attend le premier front `CLK` pour jouer le pas 1 de A. Les sauvegardes des versions précédentes sont relues dans A. Si l’alimentation est coupée pendant l’écriture, le module peut reprendre la sauvegarde précédente.
+Chaque pattern est sauvegardé séparément en EEPROM, avec sa longueur, ses six pistes et ses ratchets. Au démarrage, le module recharge A et B et attend le premier front `CLK` pour jouer le pas 1 de A. Les sauvegardes des versions précédentes sont reprises à 16 pas dans leurs patterns respectifs. Les versions à un seul pattern sont reprises dans A. Si l’alimentation est coupée pendant l’écriture, le module peut reprendre la sauvegarde précédente.
 
 ### Compiler et téléverser
 

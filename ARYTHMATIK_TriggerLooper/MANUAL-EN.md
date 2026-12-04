@@ -2,7 +2,7 @@
 
 [Manuel français](MANUEL-FR.md) · [Project README](README.md)
 
-Trigger Looper turns the A‑RYTH‑MATIK into a **six-track, 16-step trigger looper**. You can record hits, place steps by hand, program ratchets, and switch between patterns A and B. At four steps per beat, the loop lasts one bar in 4/4.
+Trigger Looper turns the A‑RYTH‑MATIK into a **six-track trigger looper**. Patterns A and B have independent lengths of 1–32 steps. Both default to 16 steps, one bar in 4/4 at four steps per beat.
 
 ## First patch
 
@@ -42,7 +42,7 @@ The looper quantizes a hit to the current or next step according to which half o
 ## Place steps and ratchets
 
 1. Select a track, open the hidden menu, and click **Edit track N**.
-2. Turn to move the outline across the 16 steps. Click to toggle the outlined step. A filled cell is active.
+2. Turn to move the outline across the pattern. The screen shows steps 1–16 and 17–32 on separate pages. It follows the cursor in the editor and the playhead during playback. Click to toggle the outlined step. A filled cell is active.
 3. On a step, hold the encoder and turn to open its ratchet settings. Turn to choose **Hits** (1 to 16). Click to move to **Spread** (25, 50, 75, or 100% of the step), then to the **curve** (**Even** or **Accelerating**). Click again to return to the grid.
 4. Hold for about one second and release to exit and save. You can edit with the clock stopped or with nothing patched to `CLK` or `RST`.
 
@@ -58,15 +58,16 @@ Hold for about one second and release to return to the main grid. Mutes follow t
 
 ### A/B patterns and fills
 
-- **Switch patterns.** In **Patterns A/B**, click **Play A** or **Play B**. The switch happens at the next step 1. It takes effect immediately while stopped or before the first clock edge.
-- **Create a variation.** Select **Copy A>B** or **Copy B>A**, hold for about one second, and release. Copying replaces all six tracks and ratchets in the destination pattern.
-- **Play a fill.** In `PLAY`, a trigger on `RST` displays `FILL+`. At step 1, the other pattern plays for one loop and the display shows `FILL`. The original pattern then resumes. An empty variation does not trigger a fill. Triggers received during the fill are ignored until the main pattern returns.
+- **Set the length.** In **Patterns A/B**, click **Length A** or **Length B** to choose which pattern to edit while playback continues. Turn to choose 1–32 steps, then click to save. The change takes effect the next time that pattern reaches step 1. Shortening a pattern hides later steps. Extending it restores them.
+- **Switch patterns.** In **Patterns A/B**, click **Play A** or **Play B**. The switch happens at the next step 1 of the entire loop. It takes effect immediately while stopped or before the first clock edge.
+- **Create a variation.** Select **Copy A>B** or **Copy B>A**, hold for about one second, and release. Copying replaces the length, all six tracks, and the ratchets in the destination pattern.
+- **Play a fill.** In `PLAY`, a trigger on `RST` displays `FILL+`. At the next step 1, the other pattern plays for its full length and the display shows `FILL`. The original pattern then restarts at step 1. An empty variation does not trigger a fill. Triggers received during the fill are ignored until the main pattern returns.
 
 During a take, `RST` records hits. Arming a take cancels any queued fill or pattern switch.
 
 ### A/B test patch
 
-Set the clock to `INT` at 120 BPM. Patch `OUT 1` to a kick, `OUT 2` to a snare or clap, `OUT 3` to a closed hi-hat, and a manual trigger source to `RST`. Program A, copy A to B, and edit B as shown.
+Set the clock to `INT` at 120 BPM and use 16 steps for both patterns. Patch `OUT 1` to a kick, `OUT 2` to a snare or clap, `OUT 3` to a closed hi-hat, and a manual trigger source to `RST`. Program A, copy A to B, and edit B as shown.
 
 | Voice | Pattern A | Variation B |
 |---|---|---|
@@ -80,7 +81,7 @@ Set the clock to `INT` at 120 BPM. Patch `OUT 1` to a kick, `OUT 2` to a snare o
 
 ## Save and clear patterns
 
-A and B save separately to EEPROM with their tracks and ratchets. Finishing a take, leaving the editor, copying, clearing, or undoing a take saves the affected pattern. At power-up, the looper loads A and B, selects A, and starts in `EXT`. Saves from single-pattern versions are loaded into A. If power is cut during a write, the module can recover the previous save.
+A and B save separately to EEPROM with their lengths, tracks, and ratchets. Changing the length, finishing a take, leaving the editor, copying, clearing, or undoing a take saves the affected pattern. At power-up, the looper loads A and B, selects A, and starts in `EXT`. Earlier saves are imported at 16 steps into their original patterns. Saves from single-pattern versions are loaded into A. If power is cut during a write, the module can recover the previous save.
 
 - **Clear one track.** Select it on the main screen, hold the encoder for at least two seconds, then release.
 - **Clear the active pattern.** In the menu, select **Clear A (2 s)** or **Clear B (2 s)**. Hold for at least two seconds and release. The cleared pattern is saved automatically.

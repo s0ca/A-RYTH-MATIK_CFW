@@ -2,74 +2,88 @@
 
 #include <EEPROM.h>
 #include <avr/eeprom.h>
-#include <stddef.h>
 #include <util/crc16.h>
 
 namespace {
-constexpr uint8_t legacyMarker = 0xA1;
-constexpr uint8_t validMarker = 0xA2;
-constexpr uint8_t patternSize = 1 + 2 * TriggerLooper::TrackCount;
-constexpr uint8_t payloadSize = patternSize + TriggerLooper::TrackCount * TriggerLooper::StepCount;
-constexpr uint8_t crcOffset = 1 + payloadSize;
-constexpr uint8_t slotSize = crcOffset + 2;
-constexpr uint8_t legacySlotSize = patternSize + 3;
+constexpr uint8_t notesOnlyMarker = 0xA1;
+constexpr uint8_t oldRatchetMarker = 0xA2;
+constexpr uint8_t validMarker = 0xA3;
+constexpr uint8_t oldLength = 16;
+constexpr uint8_t notesOnlySize = 1 + 2 * TriggerLooper::TrackCount;
+constexpr uint8_t oldRatchetSize = notesOnlySize + TriggerLooper::TrackCount * oldLength;
+constexpr uint16_t payloadSize = 2 + sizeof(TriggerLooper::Pattern) + sizeof(RatchetGrid::data);
+constexpr uint16_t slotSize = payloadSize + 3;
 constexpr uint8_t encoderNormalValue = 0x5A;
 constexpr uint8_t encoderReversedValue = 0xA5;
+constexpr uint8_t noSlot = 2;
 
-int legacyAddress() {
-  return EEPROM.length() - 2 * legacySlotSize;
+struct Records {
+  int address[2];
+  uint16_t size;
+  uint8_t marker;
+};
+
+Records notesOnlyRecords() {
+  const int second = EEPROM.length() - (notesOnlySize + 3);
+  return {{second - (notesOnlySize + 3), second}, notesOnlySize, notesOnlyMarker};
 }
 
-int recordsAddress(uint8_t bank) {
-  // Bank A keeps the original ratchet slots. Bank B uses the next pair below them.
-  return legacyAddress() - (1 + bank) * 2 * slotSize;
+Records oldRatchetRecords(uint8_t bank) {
+  const int stride = oldRatchetSize + 3;
+  const int first = notesOnlyRecords().address[0] - (1 + bank) * 2 * stride;
+  return {{first, first + stride}, oldRatchetSize, oldRatchetMarker};
 }
 
 int encoderDirectionAddress() {
-  return recordsAddress(1) - 1;
+  return oldRatchetRecords(1).address[0] - 1;
 }
 
-template <size_t Size>
-uint16_t checksum(const uint8_t (&payload)[Size]) {
-  uint16_t crc = 0xFFFF;
-  for (uint8_t byte : payload) {
-    crc = _crc16_update(crc, byte);
-  }
-  return crc;
+Records recordsFor(uint8_t bank) {
+  // Both first slots fit below the old data, so migration can commit both banks
+  // before ever using a second slot that overlaps the previous layout.
+  const int first = encoderDirectionAddress() - (2 - bank) * slotSize;
+  const int second = oldRatchetRecords(bank ^ 1).address[0];
+  return {{first, second}, payloadSize, validMarker};
 }
 
-template <size_t Size>
-bool readSlot(int address, uint8_t marker, uint8_t (&payload)[Size]) {
+bool validRecord(int address, uint8_t marker, uint16_t size) {
   if (EEPROM.read(address) != marker) {
     return false;
   }
-  for (uint8_t i = 0; i < Size; ++i) {
-    payload[i] = EEPROM.read(address + 1 + i);
+  uint16_t crc = 0xFFFF;
+  for (uint16_t i = 1; i <= size; ++i) {
+    crc = _crc16_update(crc, EEPROM.read(address + i));
   }
-  const uint8_t low = EEPROM.read(address + 1 + Size);
-  const uint8_t high = EEPROM.read(address + 2 + Size);
-  return checksum(payload) == (uint16_t(low) | (uint16_t(high) << 8));
+  const uint8_t low = EEPROM.read(address + 1 + size);
+  const uint8_t high = EEPROM.read(address + 2 + size);
+  return crc == (uint16_t(low) | (uint16_t(high) << 8));
 }
 
-template <size_t Size>
-uint8_t loadLatest(int address, uint8_t marker, uint8_t (&payload)[Size]) {
-  uint8_t second[Size];
-  const bool firstValid = readSlot(address, marker, payload);
-  const bool secondValid = readSlot(address + Size + 3, marker, second);
-  // Two valid slots are one generation apart, including after 255 -> 0.
-  if (secondValid && (!firstValid || uint8_t(second[0] - payload[0]) == 1)) {
-    for (uint8_t i = 0; i < Size; ++i) {
-      payload[i] = second[i];
-    }
+uint8_t latestSlot(const Records& records) {
+  const bool firstValid = validRecord(records.address[0], records.marker, records.size);
+  const bool secondValid = validRecord(records.address[1], records.marker, records.size);
+  if (secondValid && (!firstValid ||
+      uint8_t(EEPROM.read(records.address[1] + 1) - EEPROM.read(records.address[0] + 1)) == 1)) {
     return 1;
   }
-  return firstValid ? 0 : 2;
+  return firstValid ? 0 : noSlot;
 }
 
-void decodePattern(uint16_t (&pattern)[TriggerLooper::TrackCount], const uint8_t* payload) {
-  for (uint8_t track = 0; track < TriggerLooper::TrackCount; ++track) {
-    const uint8_t index = 1 + 2 * track;
-    pattern[track] = uint16_t(payload[index]) | (uint16_t(payload[index + 1]) << 8);
+int readNotes(int address, uint8_t bytesPerTrack, TriggerLooper::Pattern& pattern) {
+  for (auto& track : pattern) {
+    track = 0;
+    for (uint8_t byte = 0; byte < bytesPerTrack; ++byte) {
+      track |= TriggerLooper::Steps(EEPROM.read(address++)) << (8 * byte);
+    }
+  }
+  return address;
+}
+
+void readRatchets(int address, uint8_t storedLength, RatchetGrid& ratchets) {
+  for (auto& track : ratchets.data) {
+    for (uint8_t step = 0; step < storedLength; ++step) {
+      track[step] = ~EEPROM.read(address++);
+    }
   }
 }
 
@@ -88,32 +102,56 @@ void PatternStorage::saveEncoderReversed(bool reversed) {
   eeprom_busy_wait();
 }
 
-void PatternStorage::load(TriggerLooper::Pattern& pattern, RatchetGrid& ratchets, uint8_t bank) {
-  uint8_t payload[payloadSize];
-  activeSlot[bank] = loadLatest(recordsAddress(bank), validMarker, payload);
-  if (activeSlot[bank] == NoSlot) {
-    ratchets = RatchetGrid{};
-    if (bank == 0) {
-      uint8_t legacy[patternSize];
-      if (loadLatest(legacyAddress(), legacyMarker, legacy) != NoSlot) {
-        decodePattern(pattern, legacy);
-      }
-    }
-    return;
+uint8_t PatternStorage::load(TriggerLooper::Pattern& pattern, RatchetGrid& ratchets, uint8_t bank) {
+  migrationMask &= ~(uint8_t(1) << bank);
+  const Records records = recordsFor(bank);
+  activeSlot[bank] = latestSlot(records);
+  if (activeSlot[bank] != noSlot) {
+    int address = records.address[activeSlot[bank]] + 1;
+    generation[bank] = EEPROM.read(address++);
+    const uint8_t length = EEPROM.read(address++);
+    address = readNotes(address, sizeof(TriggerLooper::Steps), pattern);
+    readRatchets(address, TriggerLooper::StepCount, ratchets);
+    return length >= 1 && length <= TriggerLooper::StepCount ? length : TriggerLooper::DefaultLength;
   }
-  generation[bank] = payload[0];
-  decodePattern(pattern, payload);
-  uint8_t index = patternSize;
+
   for (auto& track : ratchets.data) {
     for (uint8_t& step : track) {
-      step = ~payload[index++];
+      step = 0;
     }
   }
+
+  const Records old = oldRatchetRecords(bank);
+  const uint8_t oldSlot = latestSlot(old);
+  if (oldSlot != noSlot) {
+    const int address = readNotes(old.address[oldSlot] + 2, 2, pattern);
+    readRatchets(address, oldLength, ratchets);
+    migrationMask |= uint8_t(1) << bank;
+    return oldLength;
+  }
+  if (bank == 0) {
+    const Records legacy = notesOnlyRecords();
+    const uint8_t legacySlot = latestSlot(legacy);
+    if (legacySlot != noSlot) {
+      readNotes(legacy.address[legacySlot] + 2, 2, pattern);
+      migrationMask |= uint8_t(1) << bank;
+      return oldLength;
+    }
+  }
+  for (auto& track : pattern) {
+    track = 0;
+  }
+  return TriggerLooper::DefaultLength;
 }
 
-void PatternStorage::save(const TriggerLooper::Pattern& pattern, const RatchetGrid& ratchets, uint8_t bank) {
+bool PatternStorage::needsMigration(uint8_t bank) const {
+  return migrationMask & (uint8_t(1) << bank);
+}
+
+void PatternStorage::save(const TriggerLooper::Pattern& pattern, const RatchetGrid& ratchets,
+                          uint8_t bank, uint8_t length) {
   const uint8_t slot = activeSlot[bank] == 0 ? 1 : 0;
-  const int address = recordsAddress(bank) + slot * slotSize;
+  const int address = recordsFor(bank).address[slot];
   const uint8_t nextGeneration = generation[bank] + 1;
   uint16_t crc = 0xFFFF;
   int nextAddress = address + 1;
@@ -121,9 +159,12 @@ void PatternStorage::save(const TriggerLooper::Pattern& pattern, const RatchetGr
   // Leave the previous slot valid. Commit the new slot after writing its data.
   EEPROM.update(address, 0);
   writePayloadByte(nextAddress, crc, nextGeneration);
-  for (uint16_t track : pattern) {
-    writePayloadByte(nextAddress, crc, uint8_t(track));
-    writePayloadByte(nextAddress, crc, uint8_t(track >> 8));
+  writePayloadByte(nextAddress, crc, length);
+  for (auto track : pattern) {
+    for (uint8_t byte = 0; byte < sizeof track; ++byte) {
+      writePayloadByte(nextAddress, crc, uint8_t(track));
+      track >>= 8;
+    }
   }
   for (const auto& track : ratchets.data) {
     for (uint8_t step : track) {
@@ -131,10 +172,11 @@ void PatternStorage::save(const TriggerLooper::Pattern& pattern, const RatchetGr
       writePayloadByte(nextAddress, crc, ~step);
     }
   }
-  EEPROM.update(address + crcOffset, uint8_t(crc));
-  EEPROM.update(address + crcOffset + 1, uint8_t(crc >> 8));
+  EEPROM.update(nextAddress, uint8_t(crc));
+  EEPROM.update(nextAddress + 1, uint8_t(crc >> 8));
   EEPROM.update(address, validMarker);
   eeprom_busy_wait();
   activeSlot[bank] = slot;
   generation[bank] = nextGeneration;
+  migrationMask &= ~(uint8_t(1) << bank);
 }

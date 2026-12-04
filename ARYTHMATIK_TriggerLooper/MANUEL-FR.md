@@ -2,7 +2,7 @@
 
 [English manual](MANUAL-EN.md) · [README du projet](README.md)
 
-Le Trigger Looper transforme l’A‑RYTH‑MATIK en looper de triggers sur **six pistes de 16 pas**. Tu peux enregistrer des frappes, placer les pas à la main, jouer des ratchets et passer d’un pattern A à un pattern B. Avec quatre pas par temps, la boucle dure une mesure en 4/4.
+Le Trigger Looper transforme l’A‑RYTH‑MATIK en looper de triggers sur **six pistes**. Chaque pattern A ou B a sa propre longueur, de 1 à 32 pas. Les deux commencent à 16 pas, soit une mesure en 4/4 à quatre pas par temps.
 
 ## Premier patch
 
@@ -42,7 +42,7 @@ Le looper quantifie une frappe vers le pas courant ou le suivant, selon la moiti
 ## Placer des pas et des ratchets
 
 1. Sélectionne une piste, ouvre le menu caché et clique sur **Edit track N**.
-2. Tourne pour déplacer le cadre sur les 16 pas. Clique pour activer ou désactiver la case sélectionnée. Une case pleine est active.
+2. Tourne pour déplacer le cadre sur les pas du pattern. L’écran affiche les pas 1 à 16 et 17 à 32 sur deux pages. Il suit le curseur en édition et la tête de lecture en jeu. Clique pour activer ou désactiver la case sélectionnée. Une case pleine est active.
 3. Sur un pas, maintiens l’encodeur enfoncé et tourne pour ouvrir ses réglages de ratchet. Tourne pour choisir **Hits** (1 à 16 coups). Clique pour passer à l’**Spread** (25, 50, 75 ou 100 % du pas), puis à la **courbe** (**Even** pour une courbe régulière, **Accelerating** pour une courbe accélérée). Clique encore pour revenir à la grille.
 4. Maintiens environ une seconde, puis relâche pour quitter et sauvegarder. Tu peux éditer avec l’horloge arrêtée ou sans câble sur `CLK` et `RST`.
 
@@ -58,15 +58,16 @@ Maintiens environ une seconde et relâche pour revenir à la grille principale. 
 
 ### Patterns A/B et fills
 
-- **Changer de pattern.** Dans **Patterns A/B**, clique sur **Play A** ou **Play B**. Le changement se fait au prochain pas 1. Avec le transport arrêté ou avant le premier front, il prend effet tout de suite.
-- **Créer une variation.** Sélectionne **Copy A>B** ou **Copy B>A**, maintiens environ une seconde, puis relâche. La copie remplace les six pistes et les ratchets du pattern de destination.
-- **Jouer un fill.** En `PLAY`, un trigger sur `RST` affiche `FILL+`. Au pas 1, l’autre pattern joue pendant un tour et l’écran affiche `FILL`. Le pattern de départ reprend ensuite. Un pattern de variation vide ne lance pas de fill. Les triggers reçus pendant le fill sont ignorés jusqu’au retour du pattern principal.
+- **Régler la longueur.** Dans **Patterns A/B**, clique sur **Length A** ou **Length B** pour choisir le pattern à modifier pendant que la lecture continue. Tourne pour choisir 1 à 32 pas, puis clique pour sauvegarder. La nouvelle longueur prend effet au prochain pas 1 de ce pattern. Raccourcir la boucle masque les pas suivants. Ils redeviennent accessibles si tu rallonges la boucle.
+- **Changer de pattern.** Dans **Patterns A/B**, clique sur **Play A** ou **Play B**. Le changement se fait au prochain pas 1 de la boucle entière. Avec le transport arrêté ou avant le premier front, il prend effet tout de suite.
+- **Créer une variation.** Sélectionne **Copy A>B** ou **Copy B>A**, maintiens environ une seconde, puis relâche. La copie remplace la longueur, les six pistes et les ratchets du pattern de destination.
+- **Jouer un fill.** En `PLAY`, un trigger sur `RST` affiche `FILL+`. Au prochain pas 1, l’autre pattern joue sur toute sa longueur et l’écran affiche `FILL`. Le pattern de départ reprend ensuite au pas 1. Un pattern de variation vide ne lance pas de fill. Les triggers reçus pendant le fill sont ignorés jusqu’au retour du pattern principal.
 
 En prise, `RST` enregistre les frappes. Armer une prise annule les demandes de fill et de changement de pattern en attente.
 
 ### Patch de test A/B
 
-Règle l’horloge sur `INT` à 120 BPM. Branche `OUT 1` sur un kick, `OUT 2` sur une caisse claire ou un clap, `OUT 3` sur un charley fermé et une source de triggers manuels sur `RST`. Programme A, copie A vers B et modifie B comme suit.
+Règle l’horloge sur `INT` à 120 BPM avec 16 pas par pattern. Branche `OUT 1` sur un kick, `OUT 2` sur une caisse claire ou un clap, `OUT 3` sur un charley fermé et une source de triggers manuels sur `RST`. Programme A, copie A vers B et modifie B comme suit.
 
 | Voix | Pattern A | Variation B |
 |---|---|---|
@@ -80,7 +81,7 @@ Règle l’horloge sur `INT` à 120 BPM. Branche `OUT 1` sur un kick, `OUT 2` su
 
 ## Sauvegarder et effacer
 
-A et B sont enregistrés séparément en EEPROM avec leurs pistes et leurs ratchets. Une prise terminée, la sortie de l’éditeur, une copie, un effacement ou une annulation de prise sauvegardent le pattern concerné. Au démarrage, le looper recharge A et B et revient sur A en `EXT`. Les sauvegardes des versions à un seul pattern sont relues dans A. En cas de coupure pendant l’écriture, le module peut reprendre la sauvegarde précédente.
+A et B sont enregistrés séparément en EEPROM avec leur longueur, leurs pistes et leurs ratchets. Un changement de longueur, une prise terminée, la sortie de l’éditeur, une copie, un effacement ou une annulation de prise sauvegardent le pattern concerné. Au démarrage, le looper recharge A et B et revient sur A en `EXT`. Les anciennes sauvegardes sont reprises à 16 pas dans leurs patterns respectifs. Les versions à un seul pattern sont reprises dans A. En cas de coupure pendant l’écriture, le module peut reprendre la sauvegarde précédente.
 
 - **Vider une piste.** Sélectionne-la sur l’écran principal, maintiens l’encodeur au moins deux secondes, puis relâche.
 - **Vider le pattern actif.** Dans le menu, sélectionne **Clear A (2 s)** ou **Clear B (2 s)**. Maintiens au moins deux secondes, puis relâche. L’effacement se sauvegarde automatiquement.
