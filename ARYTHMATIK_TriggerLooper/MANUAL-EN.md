@@ -31,6 +31,8 @@ The menu also has **Tempo** (40 to 240 BPM), **Stop**, and **Start**. Stop silen
 | Hold and turn counterclockwise, then release | Open `MUTE`. |
 | Hold and turn clockwise, then release | Open the hidden menu. |
 
+If the encoder turns the wrong way, hold it and turn one detent counterclockwise to reach the hidden menu. Click **Encodeur normal** or **Encodeur inverse** to toggle the direction. The change takes effect immediately and is saved to EEPROM across power cycles.
+
 ## Record and undo a take
 
 - **One-loop take.** Click to show `ARM`. Click again and release before step 1 to disarm. At step 1, `REC` appears. Tap the encoder or send triggers to `RST`. Hits appear as hollow cells and join the pattern at the end of the loop.
@@ -94,5 +96,3 @@ To compile with Arduino CLI, run this from the repository root.
 ```sh
 arduino-cli compile --fqbn arduino:avr:nano:cpu=atmega328 ARYTHMATIK_TriggerLooper
 ```
-
-If the encoder turns the wrong way on your board, add `--build-property 'compiler.cpp.extra_flags=-DENCODER_REVERSED'` to the command.

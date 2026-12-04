@@ -29,6 +29,8 @@ Le menu propose aussi **Tempo** (40 à 240 BPM), **Stop** et **Start**. Stop cou
 | Maintenir et tourner à gauche, puis relâcher | Ouvrir `MUTE`. |
 | Maintenir et tourner à droite, puis relâcher | Ouvrir le menu caché. |
 
+Si l’encodeur tourne à l’envers, maintiens-le enfoncé et tourne d’un cran à gauche pour atteindre le menu. Clique sur **Encodeur normal** ou **Encodeur inverse** pour basculer le sens. Le réglage prend effet immédiatement et est conservé en EEPROM au rallumage.
+
 ## Enregistrer et annuler une prise
 
 - **Un tour.** Clique pour afficher `ARM`. Une nouvelle pression relâchée avant le pas 1 annule l’armement. Au pas 1, `REC` s’affiche. Tape sur l’encodeur ou envoie des triggers dans `RST`. Les frappes apparaissent avec des cases évidées, puis rejoignent le pattern à la fin du tour.
@@ -92,5 +94,3 @@ Depuis la racine du dépôt, tu peux aussi compiler avec Arduino CLI.
 ```sh
 arduino-cli compile --fqbn arduino:avr:nano:cpu=atmega328 ARYTHMATIK_TriggerLooper
 ```
-
-Si l’encodeur tourne dans le mauvais sens sur ta carte, ajoute `--build-property 'compiler.cpp.extra_flags=-DENCODER_REVERSED'` à la commande.

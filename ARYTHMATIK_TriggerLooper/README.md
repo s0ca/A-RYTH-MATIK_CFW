@@ -94,7 +94,7 @@ Ouvre `ARYTHMATIK_TriggerLooper.ino` dans l’IDE Arduino et sélectionne **Ardu
 arduino-cli compile --fqbn arduino:avr:nano:cpu=atmega328 ARYTHMATIK_TriggerLooper
 ```
 
-Le sens de rotation par défaut est inversé par rapport à la version précédente. Pour l’autre sens, compile avec `--build-property 'compiler.cpp.extra_flags=-DENCODER_REVERSED'`.
+Dans le menu caché, clique sur **Encodeur normal** ou **Encodeur inverse** pour basculer le sens. Le changement est immédiat et sauvegardé en EEPROM. Si le sens est inversé avant le réglage, ouvre le menu en maintenant l’encodeur enfoncé et en tournant d’un cran à gauche.
 
 Débranche l’alimentation Eurorack avant de connecter le Nano en USB, comme indiqué par [Modulove](https://dl.modulove.de/module/arythmatik/). Le brochage est celui du [firmware de diagnostic Modulove](https://github.com/modulove/A-RYTH-MATIK/blob/main/Firmware/ARYTHMATIK_DEBUG/ARYTHMATIK_DEBUG.ino).
 

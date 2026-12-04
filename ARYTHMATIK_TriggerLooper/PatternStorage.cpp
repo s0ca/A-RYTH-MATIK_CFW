@@ -13,6 +13,8 @@ constexpr uint8_t payloadSize = patternSize + TriggerLooper::TrackCount * Trigge
 constexpr uint8_t crcOffset = 1 + payloadSize;
 constexpr uint8_t slotSize = crcOffset + 2;
 constexpr uint8_t legacySlotSize = patternSize + 3;
+constexpr uint8_t encoderNormalValue = 0x5A;
+constexpr uint8_t encoderReversedValue = 0xA5;
 
 int legacyAddress() {
   return EEPROM.length() - 2 * legacySlotSize;
@@ -21,6 +23,10 @@ int legacyAddress() {
 int recordsAddress(uint8_t bank) {
   // Bank A keeps the original ratchet slots. Bank B uses the next pair below them.
   return legacyAddress() - (1 + bank) * 2 * slotSize;
+}
+
+int encoderDirectionAddress() {
+  return recordsAddress(1) - 1;
 }
 
 template <size_t Size>
@@ -72,6 +78,15 @@ void writePayloadByte(int& address, uint16_t& crc, uint8_t byte) {
   crc = _crc16_update(crc, byte);
 }
 }  // namespace
+
+bool PatternStorage::loadEncoderReversed() {
+  return EEPROM.read(encoderDirectionAddress()) == encoderReversedValue;
+}
+
+void PatternStorage::saveEncoderReversed(bool reversed) {
+  EEPROM.update(encoderDirectionAddress(), reversed ? encoderReversedValue : encoderNormalValue);
+  eeprom_busy_wait();
+}
 
 void PatternStorage::load(TriggerLooper::Pattern& pattern, RatchetGrid& ratchets, uint8_t bank) {
   uint8_t payload[payloadSize];

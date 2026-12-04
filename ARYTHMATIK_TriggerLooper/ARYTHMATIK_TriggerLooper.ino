@@ -28,17 +28,14 @@ constexpr uint16_t longPressTicks = 600;
 constexpr uint16_t clearTicks = 2000;
 
 enum class ClockMenu : uint8_t {
-  Patterns, Source, Tempo, Transport, EditTrack, UndoOverdub, ClearAll, Exit, EditTempo, EditSteps,
+  Patterns, Source, Tempo, Transport, EditTrack, UndoOverdub, ClearAll, EncoderDirection, Exit,
+  EditTempo, EditSteps,
   RatchetHits, RatchetSpread, RatchetCurve, PatternSwitch, PatternCopy, PatternBack, LiveMute, Closed
 };
 constexpr uint8_t clockMenuItems = static_cast<uint8_t>(ClockMenu::Exit) + 1;
 constexpr uint8_t patternMenuItems = 3;
 
-#ifdef ENCODER_REVERSED
-Encoder encoder(2, 3);
-#else
 Encoder encoder(3, 2);
-#endif
 PageOled display;
 TriggerLooper looper;
 PatternStorage patternStorage;
@@ -51,6 +48,8 @@ RatchetGrid alternateRatchets;
 // The ISRs own timing and recording. The UI accesses the looper atomically.
 volatile bool displayDirty = true;
 volatile uint8_t dirtyBanks = 0;
+volatile bool encoderDirectionDirty = false;
+bool encoderReversed = false;
 uint8_t activeBank = 0;
 bool switchQueued = false;
 bool fillQueued = false;
@@ -95,6 +94,7 @@ struct DisplayFrame {
   bool fillQueued;
   bool fillPlaying;
   uint8_t mutedTracks;
+  bool encoderReversed;
   Ratchet ratchet;
 };
 DisplayFrame displayFrame;
@@ -426,6 +426,9 @@ void scanButton() {
         clearAllPatterns();
         clockMenu = ClockMenu::Closed;
       }
+    } else if (clockMenu == ClockMenu::EncoderDirection) {
+      encoderReversed = !encoderReversed;
+      encoderDirectionDirty = true;
     } else if (clockMenu == ClockMenu::Exit) {
       clockMenu = ClockMenu::Closed;
     } else if (holdTicks >= clearTicks) {
@@ -482,16 +485,29 @@ void savePatternIfChanged() {
   patternStorage.save(pattern, settings, bank);
 }
 
+void saveEncoderDirectionIfChanged() {
+  if (!encoderDirectionDirty) {
+    return;
+  }
+  bool reversed;
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+    reversed = encoderReversed;
+    encoderDirectionDirty = false;
+  }
+  PatternStorage::saveEncoderReversed(reversed);
+}
+
 void updateEncoder() {
   const long position = encoder.read() / 4;
   if (position == encoderPosition) {
     return;
   }
-  const long delta = position - encoderPosition;
+  const long movementSinceRead = position - encoderPosition;
   encoderPosition = position;
 
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
     if (looper.mode == TriggerLooper::Play) {
+      const long delta = encoderReversed ? -movementSinceRead : movementSinceRead;
       if (buttonDown) {
         if (clockMenu == ClockMenu::Closed && modeAtPress == TriggerLooper::Play) {
           clockMenu = delta < 0 ? ClockMenu::LiveMute : ClockMenu::Source;
@@ -604,56 +620,67 @@ void drawPatternMenu(const DisplayFrame& frame) {
 }
 
 void drawMenu(const DisplayFrame& frame) {
-  const ClockMenu item = frame.menu;
-  display.setCursor(0, 0);
-  display.print(item == ClockMenu::Patterns ? '>' : ' ');
-  display.print(F(" Patterns A/B"));
-
-  display.setCursor(0, 8);
-  display.print(item == ClockMenu::Source ? '>' : ' ');
-  display.print(F(" Source "));
-  display.print(frame.internal ? F("INT") : F("EXT"));
-
-  display.setCursor(0, 16);
-  display.print(item == ClockMenu::Tempo || item == ClockMenu::EditTempo ? '>' : ' ');
-  display.print(F(" Tempo  "));
-  if (item == ClockMenu::EditTempo) {
-    display.print('[');
+  const bool editingTempo = frame.menu == ClockMenu::EditTempo;
+  const ClockMenu selected = editingTempo ? ClockMenu::Tempo : frame.menu;
+  const uint8_t firstItem = selected == ClockMenu::Exit ? 1 : 0;
+  for (uint8_t row = 0; row < PageOled::PageCount; ++row) {
+    const uint8_t y = row * 8;
+    if (!display.covers(y, 8)) {
+      continue;
+    }
+    const ClockMenu item = static_cast<ClockMenu>(firstItem + row);
+    display.setCursor(0, y);
+    display.print(item == selected ? '>' : ' ');
+    switch (item) {
+      case ClockMenu::Patterns:
+        display.print(F(" Patterns A/B"));
+        break;
+      case ClockMenu::Source:
+        display.print(F(" Source "));
+        display.print(frame.internal ? F("INT") : F("EXT"));
+        break;
+      case ClockMenu::Tempo:
+        display.print(F(" Tempo  "));
+        if (editingTempo) {
+          display.print('[');
+        }
+        display.print(frame.bpm);
+        if (editingTempo) {
+          display.print(']');
+        }
+        display.print(F(" BPM"));
+        break;
+      case ClockMenu::Transport:
+        display.print(frame.running ? F(" Stop") : F(" Start"));
+        break;
+      case ClockMenu::EditTrack:
+        display.print(F(" Editer piste "));
+        display.print(frame.looper.track + 1);
+        break;
+      case ClockMenu::UndoOverdub:
+        display.print(F(" Annuler overdub "));
+        if (frame.undoTrackNumber) {
+          display.print(bankLetter(frame.undoBank));
+          display.print(frame.undoTrackNumber);
+        } else {
+          display.print(F("--"));
+        }
+        break;
+      case ClockMenu::ClearAll:
+        display.print(F(" Effacer "));
+        display.print(bankLetter(frame.bank));
+        display.print(F(" (2 s)"));
+        break;
+      case ClockMenu::EncoderDirection:
+        display.print(frame.encoderReversed ? F(" Encodeur inverse") : F(" Encodeur normal"));
+        break;
+      case ClockMenu::Exit:
+        display.print(F(" Retour"));
+        break;
+      default:
+        break;
+    }
   }
-  display.print(frame.bpm);
-  if (item == ClockMenu::EditTempo) {
-    display.print(']');
-  }
-  display.print(F(" BPM"));
-
-  display.setCursor(0, 24);
-  display.print(item == ClockMenu::Transport ? '>' : ' ');
-  display.print(frame.running ? F(" Stop") : F(" Start"));
-
-  display.setCursor(0, 32);
-  display.print(item == ClockMenu::EditTrack ? '>' : ' ');
-  display.print(F(" Editer piste "));
-  display.print(frame.looper.track + 1);
-
-  display.setCursor(0, 40);
-  display.print(item == ClockMenu::UndoOverdub ? '>' : ' ');
-  display.print(F(" Annuler overdub "));
-  if (frame.undoTrackNumber) {
-    display.print(bankLetter(frame.undoBank));
-    display.print(frame.undoTrackNumber);
-  } else {
-    display.print(F("--"));
-  }
-
-  display.setCursor(0, 48);
-  display.print(item == ClockMenu::ClearAll ? '>' : ' ');
-  display.print(F(" Effacer "));
-  display.print(bankLetter(frame.bank));
-  display.print(F(" (2 s)"));
-
-  display.setCursor(0, 56);
-  display.print(item == ClockMenu::Exit ? '>' : ' ');
-  display.print(F(" Retour"));
 }
 
 void drawLoopHeader(const DisplayFrame& frame, bool editingSteps) {
@@ -800,6 +827,7 @@ void updateDisplay() {
       displayFrame.fillQueued = fillQueued;
       displayFrame.fillPlaying = fillPlaying;
       displayFrame.mutedTracks = mutedTracks;
+      displayFrame.encoderReversed = encoderReversed;
       if (fillPlaying && (clockMenu == ClockMenu::Closed || clockMenu == ClockMenu::LiveMute)) {
         memcpy(displayFrame.looper.pattern, alternateNotes, sizeof alternateNotes);
       }
@@ -822,6 +850,7 @@ void updateDisplay() {
 }
 
 void setup() {
+  encoderReversed = PatternStorage::loadEncoderReversed();
   patternStorage.load(looper.pattern, ratchets);
   patternStorage.load(alternateNotes, alternateRatchets, 1);
   pinMode(clockPin, INPUT);
@@ -861,6 +890,7 @@ void setup() {
 }
 
 void loop() {
+  saveEncoderDirectionIfChanged();
   savePatternIfChanged();
   updateEncoder();
   updateDisplay();
