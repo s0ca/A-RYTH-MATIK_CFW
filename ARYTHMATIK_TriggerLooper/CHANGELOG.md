@@ -4,7 +4,7 @@
 
 ## English
 
-GitHub Actions builds the ATmega328P firmware for both Nano bootloader settings and compares the two HEX files. A successful build adds a downloadable HEX artifact to the workflow run. When a firmware change on `main` produces a different HEX, CI publishes the next patch release with the HEX and notes in English and French. Documentation-only changes get a build without a new release. If several pushes arrive in quick succession, the current tip of `main` is the release candidate.
+GitHub Actions builds the ATmega328P firmware for both Nano bootloader settings and checks that they produce the same HEX. On `main`, CI rebuilds the latest release tag and the candidate commit on the same runner, using the same toolchain and build paths. A successful build adds a downloadable candidate HEX to the workflow run. CI publishes the next patch release with English and French notes when the two rebuilt HEX files differ. Formatting and documentation changes that leave the compiled firmware identical only produce the workflow artifact. If several pushes arrive in quick succession, the current tip of `main` is the release candidate.
 
 Release notes are generated from commits that touch the firmware. Add these optional trailers to the end of a commit message to provide both translations.
 
@@ -27,7 +27,7 @@ For either language without a trailer, the release uses the commit title. New en
 
 ## Français
 
-GitHub Actions compile le firmware ATmega328P pour les deux réglages de bootloader du Nano et compare les deux fichiers HEX. Une compilation réussie met le HEX à disposition dans les artefacts du workflow. Quand un changement du firmware sur `main` produit un HEX différent, la CI publie la prochaine version patch avec le HEX et les notes en anglais et en français. Un changement de documentation lance une compilation sans nouvelle release. Si plusieurs mises à jour se suivent rapidement, la CI retient la version courante de `main` pour la publication.
+GitHub Actions compile le firmware ATmega328P pour les deux réglages de bootloader du Nano et vérifie qu’ils produisent le même HEX. Sur `main`, la CI recompile le dernier tag de release et le commit candidat sur le même runner, avec la même chaîne de compilation et les mêmes chemins. Une compilation réussie met le HEX candidat à disposition dans les artefacts du workflow. La CI publie la prochaine version patch avec des notes en anglais et en français quand les deux HEX recompilés diffèrent. Si le formatage ou la documentation laissent le binaire identique, seul l’artefact du workflow est produit. Si plusieurs mises à jour se suivent rapidement, la CI retient la version courante de `main` pour la publication.
 
 Les notes de release sont générées à partir des commits qui touchent au firmware. Pour fournir les deux traductions, ajoute les lignes facultatives `Changelog-EN` et `Changelog-FR` en fin de message de commit, comme dans l’exemple anglais. Sans traduction pour une langue, les notes reprennent le titre du commit. Les nouvelles entrées sont dans les [releases GitHub](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases).
 

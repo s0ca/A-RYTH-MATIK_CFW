@@ -10,14 +10,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: trigger-looper-${{ github.ref }}
+
 jobs:
   build:
     name: Build Nano firmware
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      baseline: ${{ steps.compare.outputs.baseline }}
+      changed: ${{ steps.compare.outputs.changed }}
     steps:
       - uses: actions/checkout@v6
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: arduino/setup-arduino-cli@v2
         with:
@@ -29,7 +36,24 @@ jobs:
           arduino-cli core install arduino:avr@1.8.8
           arduino-cli lib install --no-deps "Adafruit GFX Library@1.12.1" "Adafruit BusIO@1.17.0" "Encoder@1.4.4"
       - name: Compile for both Nano bootloaders
+        if: github.ref != 'refs/heads/main' || github.event_name == 'pull_request'
         run: bash scripts/build-trigger-looper.sh "$RUNNER_TEMP/trigger-looper"
+      - name: Build and compare the latest release tag and candidate
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        id: compare
+        run: |
+          baseline=$(bash scripts/latest-trigger-looper-tag.sh)
+          output="$RUNNER_TEMP/trigger-looper"
+          bash scripts/compare-trigger-looper.sh "$output" "$baseline"
+          echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
+          if cmp -s "$output/baseline.hex" "$output/Trigger-Looper-Nano.hex"; then
+            echo "HEX files match. No new release is needed."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            test "$?" -eq 1
+            echo "HEX files differ. A patch release can be published."
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Store compiled firmware
         uses: actions/upload-artifact@v7
         with:
@@ -40,10 +64,9 @@ jobs:
   release:
     name: Publish firmware update
     needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build.outputs.changed == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    concurrency: trigger-looper-release
     permissions:
       contents: write
     steps:
@@ -58,4 +81,5 @@ jobs:
       - name: Publish a patch release if the firmware changed
         env:
           GH_TOKEN: ${{ github.token }}
-        run: bash scripts/release-trigger-looper.sh "$RUNNER_TEMP/trigger-looper/Trigger-Looper-Nano.hex"
+          BASELINE_TAG: ${{ needs.build.outputs.baseline }}
+        run: bash scripts/release-trigger-looper.sh "$RUNNER_TEMP/trigger-looper/Trigger-Looper-Nano.hex" "$BASELINE_TAG"

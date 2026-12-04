@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-firmware=${1:?Usage: release-trigger-looper.sh PATH_TO_HEX}
+firmware=${1:?Usage: release-trigger-looper.sh PATH_TO_HEX BASELINE_TAG}
+baseline=${2:?A baseline tag is required}
 commit=${GITHUB_SHA:?GitHub Actions commit required}
 repo=${GITHUB_REPOSITORY:?GitHub repository required}
 
@@ -16,20 +17,18 @@ if [[ "$commit" != "$main_commit" ]]; then
   exit 0
 fi
 
-pattern='^trigger-looper-v([0-9]+)\.([0-9]+)\.([0-9]+)$'
-tags=$(git tag --merged "$commit" --list 'trigger-looper-v*' --sort=-version:refname)
-previous=
-while IFS= read -r tag; do
-  if [[ "$tag" =~ $pattern ]]; then
-    previous=$tag
-    version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((10#${BASH_REMATCH[3]} + 1))"
-    break
+previous=$(bash "$(dirname "$0")/latest-trigger-looper-tag.sh" "$commit")
+if [[ "$baseline" != "$previous" ]]; then
+  if [[ $(git rev-parse "$previous^{commit}") == "$commit" ]]; then
+    echo "This commit is already tagged as $previous."
+    exit 0
   fi
-done <<< "$tags"
-if [[ -z "$previous" ]]; then
-  echo "No previous Trigger Looper release tag is reachable from main." >&2
+  echo "The latest release tag changed from $baseline to $previous. Rerun the workflow to compare against the new tag." >&2
   exit 1
 fi
+pattern='^trigger-looper-v([0-9]+)\.([0-9]+)\.([0-9]+)$'
+[[ "$previous" =~ $pattern ]]
+version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((10#${BASH_REMATCH[3]} + 1))"
 
 sources=(
   ':(glob)ARYTHMATIK_TriggerLooper/**/*.ino'
@@ -38,19 +37,7 @@ sources=(
   ':(glob)ARYTHMATIK_TriggerLooper/**/*.h'
   ':(glob)ARYTHMATIK_TriggerLooper/**/*.hpp'
 )
-changed_sources=$(git diff --name-only "$previous" "$commit" -- "${sources[@]}")
-if [[ -z "$changed_sources" ]]; then
-  echo "Firmware unchanged since $previous. The CI artifact is available without a new release."
-  exit 0
-fi
-
 test -s "$firmware"
-previous_digest=$(gh api "repos/$repo/releases/tags/$previous" --jq '.assets[] | select(.name | endswith("-Nano.hex")) | .digest // empty')
-current_digest="sha256:$(shasum -a 256 "$firmware" | cut -d ' ' -f 1)"
-if [[ "$previous_digest" == "$current_digest" ]]; then
-  echo "The compiled HEX matches $previous. No new release is needed."
-  exit 0
-fi
 
 tag="trigger-looper-v$version"
 title="Trigger Looper v$version"

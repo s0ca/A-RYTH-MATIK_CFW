@@ -8,7 +8,7 @@ output=$(cd "$output" && pwd)
 sketch=ARYTHMATIK_TriggerLooper
 hex="$sketch.ino.hex"
 for cpu in atmega328 atmega328old; do
-  arduino-cli compile --fqbn "arduino:avr:nano:cpu=$cpu" --build-path "$output/$cpu" "$sketch"
+  arduino-cli compile --clean --fqbn "arduino:avr:nano:cpu=$cpu" --build-path "$output/$cpu" "$sketch"
   test -s "$output/$cpu/$hex"
 done
 
