@@ -1,11 +1,13 @@
 # Trigger Looper pour l’A‑RYTH‑MATIK
 
+[Manuel français](MANUEL-FR.md) · [English manual](MANUAL-EN.md)
+
 Six pistes de 16 pas, une par sortie. Avec une horloge en doubles croches, la boucle dure une mesure en 4/4.
 
 ## Choisir l’horloge
 
 - **EXT** est le mode au démarrage. Branche l’horloge sur `CLK`. Le premier front montant joue le pas 1, puis chaque front avance d’un pas.
-- En mode `PLAY`, maintiens l’encodeur enfoncé et tourne-le pour ouvrir le menu caché. Relâche, puis clique sur **Source** pour basculer entre **EXT** et **INT**. L’horloge interne démarre à **120 BPM**, avec quatre pas par temps. Les signaux reçus sur `CLK` sont ignorés en mode **INT**. Si la boucle tournait déjà, le changement de source conserve la position et la lecture reprend au pas suivant. La LED d’horloge suit la source choisie.
+- En mode `PLAY`, maintiens l’encodeur enfoncé et tourne-le vers la droite pour ouvrir le menu caché. Relâche, puis clique sur **Source** pour basculer entre **EXT** et **INT**. L’horloge interne démarre à **120 BPM**, avec quatre pas par temps. Les signaux reçus sur `CLK` sont ignorés en mode **INT**. Si la boucle tournait déjà, le changement de source conserve la position et la lecture reprend au pas suivant. La LED d’horloge suit la source choisie.
 - Dans le menu, clique sur **Tempo**, tourne pour régler de **40 à 240 BPM**, puis clique pour valider. Sélectionne **Retour** pour retrouver les pistes. Le BPM est conservé jusqu’à l’extinction.
 - **Stop** coupe les six sorties et remet la tête de lecture au début. **Start** rejoue le pas 1 immédiatement en **INT**, ou au prochain front montant sur `CLK` en **EXT**. Depuis l’écran `STOP`, le même geste permet de rouvrir le menu.
 
@@ -50,9 +52,17 @@ Programme le pattern A, puis utilise **Patterns A/B → Copier A>B**. Passe sur 
 1. **Fill d’un tour.** Reviens sur A. En `PLAY`, envoie un trigger sur `RST` vers le pas 8. L’écran affiche `FILL+`, puis `B FILL` au pas 1 suivant. La caisse claire et le roulement jouent la variation pendant un seul tour, puis A reprend.
 2. **Passage permanent.** Toujours sur A, sélectionne **Jouer B** au milieu d’un tour. Le module finit le tour de A, passe à B au pas 1 et y reste. Le roulement revient à chaque mesure.
 
+## Mutes en live
+
+1. Depuis l’écran principal en `PLAY`, maintiens l’encodeur enfoncé et tourne d’un cran vers la gauche. Relâche pour utiliser l’écran `MUTE`.
+2. Tourne pour choisir une piste et clique pour la couper ou la rétablir. Un numéro en vidéo inverse indique une piste muette. La coupure est immédiate, même pendant un ratchet. La piste rétablie rejoue dès son prochain pas actif.
+3. Maintiens l’encodeur environ une seconde puis relâche pour revenir à l’écran principal.
+
+Un mute agit sur la sortie correspondante dans les deux patterns, y compris pendant un fill. Les mutes restent actifs en quittant l’écran `MUTE` et repartent à zéro à l’allumage. Les pas et leurs ratchets restent enregistrés dans les patterns.
+
 ## Placer des pas à la main
 
-1. Sélectionne une piste sur l’écran principal. Ouvre le menu caché en maintenant l’encodeur enfoncé et en le tournant, puis choisis **Editer piste N**.
+1. Sélectionne une piste sur l’écran principal. Ouvre le menu caché en maintenant l’encodeur enfoncé et en le tournant vers la droite, puis choisis **Editer piste N**.
 2. Tourne l’encodeur pour déplacer le cadre sur les 16 pas. Clique pour activer ou désactiver le pas encadré. Les pas actifs sont pleins.
 3. Maintiens l’encodeur environ une seconde puis relâche pour quitter et sauvegarder tes modifications.
 
