@@ -11,6 +11,7 @@ constexpr uint8_t displayData = 0x40;
 constexpr uint8_t dataPerTransfer = 31;  // Wire's 32-byte buffer also holds the control byte.
 constexpr uint32_t standardBus = 100000UL;
 constexpr uint32_t fastBusRate = 400000UL;
+constexpr uint16_t bootHoldMs = 2000;
 }
 
 bool PageOled::begin() {
@@ -33,6 +34,51 @@ bool PageOled::begin() {
     Wire.setClock(fastBusRate);
   }
   return true;
+}
+
+PageOled::BootScreen PageOled::updateBootScreen(const __FlashStringHelper* firmwareName) {
+  if (bootPage < PageCount) {
+    startPage(bootPage);
+    switch (bootPage) {
+      case 2:
+        setCursor(28, 16);
+        print(F("A-RYTH-MATIK"));
+        break;
+      case 3:
+        setCursor(22, 24);
+        print(firmwareName);
+        break;
+      case 5:
+        for (uint8_t step = 0; step < 6; ++step) {
+          const uint8_t x = 38 + 9 * step;
+          if (0b101001 & (1 << step)) {
+            fillRect(x, 40, 7, 7, White);
+          } else {
+            drawRect(x, 40, 7, 7, White);
+          }
+        }
+        break;
+      case 7:
+        setCursor(102, 56);
+        print(F("s0ca"));
+        break;
+    }
+    if (!sendPage()) {
+      bootPage = PageCount + 1;
+      return BootScreen::Failed;
+    }
+    if (++bootPage == PageCount) {
+      bootShownAt = millis();
+    }
+    return BootScreen::Active;
+  }
+  if (bootPage == PageCount) {
+    if (millis() - bootShownAt < bootHoldMs) {
+      return BootScreen::Active;
+    }
+    ++bootPage;
+  }
+  return BootScreen::Complete;
 }
 
 void PageOled::startPage(uint8_t page) {

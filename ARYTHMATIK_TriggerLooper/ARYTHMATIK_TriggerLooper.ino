@@ -918,6 +918,15 @@ void updateDisplay() {
       return;
     }
   }
+  const auto boot = display.updateBootScreen(F("TRIGGER LOOPER"));
+  if (boot != PageOled::BootScreen::Complete) {
+    if (boot == PageOled::BootScreen::Failed) {
+      displayReady = false;
+      lastDraw = millis();
+    }
+    return;
+  }
+
   if (nextDisplayPage == PageOled::PageCount) {
     if (!displayDirty || now - lastDraw < 40) {
       return;
@@ -1017,6 +1026,7 @@ void setup() {
 #endif
   display.setTextColor(PageOled::White);
   display.setTextWrap(false);
+  displayReady = display.begin();
 }
 
 void loop() {
