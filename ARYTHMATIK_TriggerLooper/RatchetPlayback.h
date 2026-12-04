@@ -21,18 +21,22 @@ class RatchetPlayback {
   }
 
   uint8_t start(uint32_t now, uint8_t mask, uint8_t step, uint32_t interval,
-                const RatchetGrid& grid) {
+                const RatchetGrid& grid, const RatchetGrid* fill = nullptr, uint8_t fillTracks = 0) {
     startedAt = now;
     const uint8_t previousHigh = high;
     pending = mask;
     high = mask & ~previousHigh;
 
+    if (!fill) {
+      fillTracks = 0;
+    }
     for (uint8_t track = 0; track < TriggerLooper::TrackCount; ++track) {
       const uint8_t bit = uint8_t(1) << track;
       if (!(mask & bit)) {
         continue;
       }
-      const Ratchet ratchet = grid.get(track, step);
+      const RatchetGrid& settings = (fillTracks & bit) ? *fill : grid;
+      const Ratchet ratchet = settings.get(track, step);
       uint8_t hits = ratchet.hits;
       uint32_t spacing = 0;
       if (hits > 1) {

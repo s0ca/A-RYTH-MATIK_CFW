@@ -61,7 +61,8 @@ Hold for about one second and release to return to the main grid. Mutes follow t
 - **Set the length.** In **Patterns A/B**, click **Length A** or **Length B** to choose which pattern to edit while playback continues. Turn to choose 1–32 steps, then click to save. The change takes effect the next time that pattern reaches step 1. Shortening a pattern hides later steps. Extending it restores them.
 - **Switch patterns.** In **Patterns A/B**, click **Play A** or **Play B**. The switch happens at the next step 1 of the entire loop. It takes effect immediately while stopped or before the first clock edge.
 - **Create a variation.** Select **Copy A>B** or **Copy B>A**, hold for about one second, and release. Copying replaces the length, all six tracks, and the ratchets in the destination pattern.
-- **Play a fill.** In `PLAY`, a trigger on `RST` displays `FILL+`. At the next step 1, the other pattern plays for its full length and the display shows `FILL`. The original pattern then restarts at step 1. An empty variation does not trigger a fill. Triggers received during the fill are ignored until the main pattern returns.
+- **Play a fill.** In `PLAY`, a trigger on `RST` queues a fill for the next step 1. With all six tracks selected, the alternate pattern plays for its full length. The main pattern then restarts at step 1. The display shows `FILL+` while queued and `FILL` during playback. A fill needs at least one note within the alternate pattern's length on a selected track. Triggers received during the fill are ignored until the main pattern returns.
+- **Fill selected tracks.** In **Patterns A/B → Fill tracks**, turn to select a track and click to toggle it. An underline marks tracks that borrow notes and ratchets from the alternate pattern for one loop. The other tracks keep playing the main pattern. Hold the encoder and release to go back. Partial fills require A and B to have equal lengths. Select all six for full fills with independent lengths, or deselect all six to turn fills off. Selection resets to all six at power-up. A fill already playing keeps its selection until the loop ends.
 
 During a take, `RST` records hits. Arming a take cancels any queued fill or pattern switch.
 
@@ -78,6 +79,7 @@ Set the clock to `INT` at 120 BPM and use 16 steps for both patterns. Patch `OUT
 1. Return to A. Send a trigger to `RST` around step 8. B plays for one loop from the next step 1, then A resumes.
 2. While on A, select **Play B** partway through a loop. B starts at step 1 and stays active. The roll repeats every bar.
 3. Open `MUTE` and mute the kick. Switch patterns or trigger a fill. The kick stays silent until you unmute it.
+4. Return to A and add a kick on step 3 in B only. Select tracks 2 and 3 in **Fill tracks**, then trigger a fill. The snare and hi-hat play their variations while the kick stays on A, with no hit on step 3.
 
 ## Save and clear patterns
 

@@ -5,6 +5,7 @@
 class TriggerLooper {
  public:
   static constexpr uint8_t TrackCount = 6;
+  static constexpr uint8_t AllTracks = (1 << TrackCount) - 1;
   static constexpr uint8_t StepCount = 32;
   static constexpr uint8_t DefaultLength = 16;
   enum Mode : uint8_t { Play, Armed, Record };
@@ -24,7 +25,7 @@ class TriggerLooper {
   }
 
   uint8_t clock(uint32_t now, Pattern& pattern, uint8_t nextLoopLength = DefaultLength,
-                const Pattern* fill = nullptr) {
+                const Pattern* fill = nullptr, uint8_t fillTracks = AllTracks) {
     if (haveLastClock) {
       interval = now - lastClock;
     }
@@ -45,12 +46,16 @@ class TriggerLooper {
     }
     started = true;
 
-    const Pattern& notes = fill ? *fill : pattern;
+    if (!fill) {
+      fillTracks = 0;
+    }
     const Steps bit = stepBit(step);
     uint8_t outputs = 0;
     for (uint8_t channel = 0; channel < TrackCount; ++channel) {
+      const uint8_t trackBit = uint8_t(1) << channel;
+      const Pattern& notes = (fillTracks & trackBit) ? *fill : pattern;
       if (notes[channel] & bit) {
-        outputs |= uint8_t(1) << channel;
+        outputs |= trackBit;
       }
     }
     return outputs;

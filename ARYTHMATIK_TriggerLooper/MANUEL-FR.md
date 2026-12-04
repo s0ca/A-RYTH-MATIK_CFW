@@ -61,7 +61,8 @@ Maintiens environ une seconde et relâche pour revenir à la grille principale. 
 - **Régler la longueur.** Dans **Patterns A/B**, clique sur **Length A** ou **Length B** pour choisir le pattern à modifier pendant que la lecture continue. Tourne pour choisir 1 à 32 pas, puis clique pour sauvegarder. La nouvelle longueur prend effet au prochain pas 1 de ce pattern. Raccourcir la boucle masque les pas suivants. Ils redeviennent accessibles si tu rallonges la boucle.
 - **Changer de pattern.** Dans **Patterns A/B**, clique sur **Play A** ou **Play B**. Le changement se fait au prochain pas 1 de la boucle entière. Avec le transport arrêté ou avant le premier front, il prend effet tout de suite.
 - **Créer une variation.** Sélectionne **Copy A>B** ou **Copy B>A**, maintiens environ une seconde, puis relâche. La copie remplace la longueur, les six pistes et les ratchets du pattern de destination.
-- **Jouer un fill.** En `PLAY`, un trigger sur `RST` affiche `FILL+`. Au prochain pas 1, l’autre pattern joue sur toute sa longueur et l’écran affiche `FILL`. Le pattern de départ reprend ensuite au pas 1. Un pattern de variation vide ne lance pas de fill. Les triggers reçus pendant le fill sont ignorés jusqu’au retour du pattern principal.
+- **Jouer un fill.** En `PLAY`, un trigger sur `RST` prépare un fill pour le prochain pas 1. Si les six pistes sont sélectionnées, le pattern de variation joue sur toute sa longueur. Le pattern principal reprend ensuite au pas 1. L’écran affiche `FILL+` en attente et `FILL` pendant la lecture. Il faut au moins un pas actif sur une piste sélectionnée dans la longueur du pattern de variation. Les triggers reçus pendant le fill sont ignorés jusqu’au retour du pattern principal.
+- **Choisir les pistes du fill.** Dans **Patterns A/B → Fill tracks**, tourne pour choisir une piste et clique pour changer son état. Les pistes soulignées empruntent les pas et les ratchets de l’autre pattern pendant un tour. Les autres continuent de jouer le pattern principal. Maintiens l’encodeur, puis relâche pour revenir au menu. Les fills partiels demandent la même longueur pour A et B. Sélectionne les six pistes pour un fill complet avec des longueurs indépendantes, ou décoche-les toutes pour désactiver le fill. Les six pistes sont sélectionnées à l’allumage. Un fill en cours garde sa sélection jusqu’à la fin du tour.
 
 En prise, `RST` enregistre les frappes. Armer une prise annule les demandes de fill et de changement de pattern en attente.
 
@@ -78,6 +79,7 @@ Règle l’horloge sur `INT` à 120 BPM avec 16 pas par pattern. Branche `OUT 1`
 1. Reviens sur A. Envoie un trigger sur `RST` vers le pas 8. B joue au prochain pas 1 pendant un tour, puis A reprend.
 2. Toujours sur A, sélectionne **Play B** au milieu d’un tour. B démarre au pas 1 et reste actif. Le roulement revient à chaque mesure.
 3. Ouvre `MUTE` et coupe le kick. Change de pattern ou lance un fill. Le kick reste muet jusqu’à ce que tu réactives sa piste.
+4. Reviens sur A et ajoute un kick au pas 3 dans B seulement. Sélectionne les pistes 2 et 3 dans **Fill tracks**, puis lance un fill. La caisse claire et le charley jouent leur variation. Le kick reste sur A, sans frappe au pas 3.
 
 ## Sauvegarder et effacer
 

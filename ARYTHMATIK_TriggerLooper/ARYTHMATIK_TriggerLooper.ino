@@ -31,8 +31,8 @@ constexpr uint8_t stepsPerPage = 16;
 enum class ClockMenu : uint8_t {
   Patterns, Source, Tempo, Transport, EditTrack, UndoOverdub, ClearAll, EncoderDirection, Exit,
   EditTempo, EditSteps,
-  RatchetHits, RatchetSpread, RatchetCurve, PatternSwitch, PatternCopy, PatternLengthA, PatternLengthB, PatternBack,
-  EditLength, LiveMute, Closed
+  RatchetHits, RatchetSpread, RatchetCurve, PatternSwitch, PatternCopy, PatternLengthA, PatternLengthB,
+  PatternFill, PatternBack, EditLength, EditFill, LiveMute, Closed
 };
 constexpr uint8_t clockMenuItems = static_cast<uint8_t>(ClockMenu::Exit) + 1;
 constexpr uint8_t patternMenuItems =
@@ -56,7 +56,9 @@ uint8_t activeBank = 0;
 uint8_t patternLengths[2] = {TriggerLooper::DefaultLength, TriggerLooper::DefaultLength};
 bool switchQueued = false;
 bool fillQueued = false;
-bool fillPlaying = false;
+uint8_t activeFillTracks = 0;
+uint8_t fillTracks = TriggerLooper::AllTracks;
+uint8_t fillEditTrack = 0;
 uint8_t mutedTracks = 0;
 uint8_t lastInputs;
 uint8_t activeOutputs = 0;
@@ -102,7 +104,9 @@ struct DisplayFrame {
   uint8_t bank;
   bool switchQueued;
   bool fillQueued;
-  bool fillPlaying;
+  uint8_t activeFillTracks;
+  uint8_t fillTracks;
+  uint8_t fillEditTrack;
   uint8_t mutedTracks;
   bool encoderReversed;
   Ratchet ratchet;
@@ -135,16 +139,19 @@ void markBankDirty(uint8_t bank) {
   dirtyBanks |= uint8_t(1) << bank;
 }
 
-bool alternateHasNotes() {
+uint8_t availableFillTracks() {
   const uint8_t bank = activeBank ^ 1;
   const uint8_t length = patternLengths[bank];
+  if (!fillTracks || (fillTracks != TriggerLooper::AllTracks && length != patternLengths[activeBank])) {
+    return 0;
+  }
   const TriggerLooper::Steps mask = UINT32_MAX >> (TriggerLooper::StepCount - length);
-  for (TriggerLooper::Steps notes : noteBanks[bank]) {
-    if (notes & mask) {
-      return true;
+  for (uint8_t track = 0; track < TriggerLooper::TrackCount; ++track) {
+    if ((fillTracks & (uint8_t(1) << track)) && (noteBanks[bank][track] & mask)) {
+      return fillTracks;
     }
   }
-  return false;
+  return 0;
 }
 
 void advanceStep(uint32_t now) {
@@ -154,22 +161,22 @@ void advanceStep(uint32_t now) {
       switchQueued = false;
       fillQueued = false;
     }
-    fillPlaying = fillQueued && looper.mode == TriggerLooper::Play && alternateHasNotes();
+    activeFillTracks = fillQueued && looper.mode == TriggerLooper::Play ? availableFillTracks() : 0;
     fillQueued = false;
   }
   TriggerLooper::Pattern& pattern = noteBanks[activeBank];
   const TriggerLooper::Steps previousPattern = pattern[looper.track];
   const TriggerLooper::Steps previousTake = looper.take;
-  const uint8_t audibleBank = activeBank ^ uint8_t(fillPlaying);
-  const uint8_t mask = looper.clock(now, pattern, patternLengths[audibleBank],
-                                    fillPlaying ? &noteBanks[audibleBank] : nullptr) & ~mutedTracks;
+  const uint8_t alternateBank = activeBank ^ 1;
+  const uint8_t lengthBank = activeFillTracks == TriggerLooper::AllTracks ? alternateBank : activeBank;
+  const uint8_t mask = looper.clock(now, pattern, patternLengths[lengthBank],
+                                   &noteBanks[alternateBank], activeFillTracks) & ~mutedTracks;
   if (previousTake && !looper.take) {
     preserveUndoSteps(looper.track, previousTake);
   }
-  const uint32_t interval = useInternalClock && mask
-      ? 15000000UL / internalClock.bpm
-      : looper.clockPeriod();
-  setOutputs(playback.start(now, mask, looper.step, interval, ratchetBanks[audibleBank]));
+  const uint32_t interval = useInternalClock ? internalClock.tempo.stepMicros : looper.clockPeriod();
+  setOutputs(playback.start(now, mask, looper.step, interval,
+                            ratchetBanks[activeBank], &ratchetBanks[alternateBank], activeFillTracks));
   if (previousPattern != pattern[looper.track]) {
     markBankDirty(activeBank);
   }
@@ -201,7 +208,7 @@ ISR(PCINT0_vect) {
   if (rising & recordMask) {
     if (looper.hit(now, noteBanks[activeBank])) {
       displayDirty = true;
-    } else if (looper.mode == TriggerLooper::Play && !fillPlaying && !switchQueued && alternateHasNotes()) {
+    } else if (looper.mode == TriggerLooper::Play && !activeFillTracks && !switchQueued && availableFillTracks()) {
       fillQueued = true;
       displayDirty = true;
     }
@@ -231,7 +238,7 @@ void toggleTransport() {
     clockLedRemaining = 0;
     playback.reset();
     fillQueued = false;
-    fillPlaying = false;
+    activeFillTracks = 0;
     setOutputs(0);
     digitalWrite(clockLedPin, LOW);
   } else if (useInternalClock) {
@@ -259,7 +266,7 @@ void undoOverdub() {
     return;
   }
   noteBanks[undoBank][undoTrack] &= ~undoSteps;
-  const uint8_t audibleBank = activeBank ^ uint8_t(fillPlaying);
+  const uint8_t audibleBank = activeBank ^ bool(activeFillTracks & (uint8_t(1) << undoTrack));
   if (audibleBank == undoBank && looper.started && (undoSteps & TriggerLooper::stepBit(looper.step))) {
     setOutputs(playback.cancelTrack(undoTrack));
   }
@@ -269,13 +276,14 @@ void undoOverdub() {
 }
 
 void clearAllPatterns() {
+  uint8_t outputs = activeOutputs;
   for (uint8_t track = 0; track < TriggerLooper::TrackCount; ++track) {
     clearTrack(track);
+    if (!(activeFillTracks & (uint8_t(1) << track))) {
+      outputs = playback.cancelTrack(track);
+    }
   }
-  if (!fillPlaying) {
-    playback.reset();
-    setOutputs(0);
-  }
+  setOutputs(outputs);
 }
 
 bool editingRatchet(ClockMenu item) {
@@ -400,6 +408,15 @@ void scanButton() {
         markBankDirty(editLengthBank);
       }
       clockMenu = editLengthBank ? ClockMenu::PatternLengthB : ClockMenu::PatternLengthA;
+    } else if (clockMenu == ClockMenu::PatternFill) {
+      fillEditTrack = 0;
+      clockMenu = ClockMenu::EditFill;
+    } else if (clockMenu == ClockMenu::EditFill) {
+      if (holdTicks >= longPressTicks) {
+        clockMenu = ClockMenu::PatternFill;
+      } else {
+        fillTracks ^= uint8_t(1) << fillEditTrack;
+      }
     } else if (clockMenu == ClockMenu::PatternBack) {
       clockMenu = ClockMenu::Patterns;
     } else if (clockMenu == ClockMenu::Source) {
@@ -444,7 +461,7 @@ void scanButton() {
       clockMenu = ClockMenu::Closed;
     } else if (holdTicks >= clearTicks) {
       clearTrack(looper.track);
-      if (!fillPlaying) {
+      if (!(activeFillTracks & (uint8_t(1) << looper.track))) {
         setOutputs(playback.cancelTrack(looper.track));
       }
     } else if (transportRunning) {
@@ -515,6 +532,7 @@ void updateEncoder() {
   const long movementSinceRead = position - encoderPosition;
   encoderPosition = position;
 
+  uint8_t nextBpm = 0;
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
     if (looper.mode == TriggerLooper::Play) {
       const long delta = encoderReversed ? -movementSinceRead : movementSinceRead;
@@ -534,8 +552,11 @@ void updateEncoder() {
                        TriggerLooper::TrackCount;
         displayDirty = true;
       } else if (clockMenu == ClockMenu::EditTempo) {
-        const long bpm = internalClock.bpm + delta;
-        internalClock.bpm = constrain(bpm, InternalClock::MinBpm, InternalClock::MaxBpm);
+        const long bpm = internalClock.tempo.bpm + delta;
+        nextBpm = constrain(bpm, InternalClock::MinBpm, InternalClock::MaxBpm);
+      } else if (clockMenu == ClockMenu::EditFill) {
+        const int8_t movement = delta % TriggerLooper::TrackCount;
+        fillEditTrack = (fillEditTrack + movement + TriggerLooper::TrackCount) % TriggerLooper::TrackCount;
         displayDirty = true;
       } else if (clockMenu == ClockMenu::EditSteps) {
         const uint8_t length = patternLengths[activeBank];
@@ -573,6 +594,14 @@ void updateEncoder() {
         clockMenu = static_cast<ClockMenu>((item + movement + clockMenuItems) % clockMenuItems);
         displayDirty = true;
       }
+    }
+  }
+  if (nextBpm) {
+    // Divide with interrupts enabled, then publish the tempo and period together.
+    const InternalClock::Tempo tempo(nextBpm);
+    ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
+      internalClock.tempo = tempo;
+      displayDirty = true;
     }
   }
 }
@@ -630,7 +659,7 @@ void drawPatternMenu(const DisplayFrame& frame) {
   display.print(F("PATTERNS A/B"));
   display.drawFastHLine(0, 11, 128, PageOled::White);
 
-  display.setCursor(0, 15);
+  display.setCursor(0, 13);
   display.print(frame.menu == ClockMenu::PatternSwitch ? '>' : ' ');
   if (frame.switchQueued) {
     display.print(F(" Cancel switch "));
@@ -639,7 +668,7 @@ void drawPatternMenu(const DisplayFrame& frame) {
   }
   display.print(other);
 
-  display.setCursor(0, 25);
+  display.setCursor(0, 21);
   display.print(frame.menu == ClockMenu::PatternCopy ? '>' : ' ');
   display.print(F(" Copy "));
   display.print(current);
@@ -647,12 +676,47 @@ void drawPatternMenu(const DisplayFrame& frame) {
   display.print(other);
   display.print(F(" (1 s)"));
 
-  drawPatternLength(frame, 0, 35);
-  drawPatternLength(frame, 1, 45);
+  drawPatternLength(frame, 0, 29);
+  drawPatternLength(frame, 1, 37);
 
-  display.setCursor(0, 55);
+  display.setCursor(0, 45);
+  display.print(frame.menu == ClockMenu::PatternFill ? '>' : ' ');
+  display.print(F(" Fill tracks"));
+
+  display.setCursor(0, 53);
   display.print(frame.menu == ClockMenu::PatternBack ? '>' : ' ');
   display.print(F(" Back"));
+}
+
+void drawFillMenu(const DisplayFrame& frame) {
+  display.setCursor(0, 1);
+  display.print(F("FILL TRACKS"));
+  display.drawFastHLine(0, 11, 128, PageOled::White);
+
+  for (uint8_t track = 0; track < TriggerLooper::TrackCount; ++track) {
+    const uint8_t x = 5 + track * 20;
+    display.setCursor(x + 2, 22);
+    display.print(track + 1);
+    if (frame.fillTracks & (uint8_t(1) << track)) {
+      display.drawFastHLine(x + 2, 32, 5, PageOled::White);
+    }
+    if (track == frame.fillEditTrack) {
+      display.drawRect(x, 19, 10, 16, PageOled::White);
+    }
+  }
+
+  display.setCursor(0, 40);
+  if (!frame.fillTracks) {
+    display.print(F("Fill off"));
+  } else if (frame.fillTracks == TriggerLooper::AllTracks) {
+    display.print(F("Full fill"));
+  } else if (frame.patternLengths[0] != frame.patternLengths[1]) {
+    display.print(F("Needs equal lengths"));
+  } else {
+    display.print(F("Marked tracks switch"));
+  }
+  display.setCursor(0, 53);
+  display.print(F("Hold to go back"));
 }
 
 void drawMenu(const DisplayFrame& frame) {
@@ -727,7 +791,11 @@ void drawLoopHeader(const DisplayFrame& frame, bool editingSteps) {
     display.print(F(" EDIT P"));
     display.print(view.track + 1);
   } else {
-    display.print(bankLetter(frame.bank ^ uint8_t(frame.fillPlaying)));
+    if (frame.activeFillTracks && frame.activeFillTracks != TriggerLooper::AllTracks) {
+      display.print(F("A/B"));
+    } else {
+      display.print(bankLetter(frame.bank ^ (frame.activeFillTracks == TriggerLooper::AllTracks)));
+    }
     display.print(' ');
     if (frame.menu == ClockMenu::LiveMute) {
       display.print(F("MUTE"));
@@ -737,7 +805,7 @@ void drawLoopHeader(const DisplayFrame& frame, bool editingSteps) {
       display.print(view.overdub ? F("DUB") : F("REC"));
     } else if (view.mode == TriggerLooper::Armed) {
       display.print(view.overdub ? F("ARM+") : F("ARM"));
-    } else if (frame.fillPlaying) {
+    } else if (frame.activeFillTracks) {
       display.print(F("FILL"));
     } else if (frame.switchQueued) {
       display.print(F(" >> "));
@@ -778,6 +846,8 @@ void drawDisplayPage(const DisplayFrame& frame) {
   if (frame.menu != ClockMenu::Closed && frame.menu != ClockMenu::LiveMute && !editingSteps) {
     if (editingRatchet(frame.menu)) {
       drawRatchetMenu(frame.menu, frame.ratchet, view.track, frame.editStep);
+    } else if (frame.menu == ClockMenu::EditFill) {
+      drawFillMenu(frame);
     } else if (viewingPatterns(frame.menu)) {
       drawPatternMenu(frame);
     } else {
@@ -795,7 +865,7 @@ void drawDisplayPage(const DisplayFrame& frame) {
   const uint8_t firstStep = pageStep / stepsPerPage * stepsPerPage;
   const uint8_t lastStep = firstStep + stepsPerPage;
   if (view.started && view.step >= firstStep && view.step < lastStep &&
-      !(editingSteps && frame.fillPlaying)) {
+      !(editingSteps && frame.activeFillTracks)) {
     const uint8_t x = gridX + (view.step - firstStep) * cellWidth;
     if (editingSteps) {
       display.drawFastHLine(x, 10, 5, PageOled::White);
@@ -858,7 +928,7 @@ void updateDisplay() {
       displayFrame.menu = clockMenu;
       displayFrame.internal = useInternalClock;
       displayFrame.running = transportRunning;
-      displayFrame.bpm = internalClock.bpm;
+      displayFrame.bpm = internalClock.tempo.bpm;
       displayFrame.editStep = editStep;
       displayFrame.editLength = editLength;
       displayFrame.editLengthBank = editLengthBank;
@@ -871,11 +941,21 @@ void updateDisplay() {
       displayFrame.bank = activeBank;
       displayFrame.switchQueued = switchQueued;
       displayFrame.fillQueued = fillQueued;
-      displayFrame.fillPlaying = fillPlaying;
+      displayFrame.activeFillTracks = activeFillTracks;
+      displayFrame.fillTracks = fillTracks;
+      displayFrame.fillEditTrack = fillEditTrack;
       displayFrame.mutedTracks = mutedTracks;
       displayFrame.encoderReversed = encoderReversed;
-      const uint8_t displayBank = activeBank ^ uint8_t(fillPlaying && gridPlaying);
+      const uint8_t visibleFill = gridPlaying ? activeFillTracks : 0;
+      const uint8_t displayBank = activeBank ^ (visibleFill == TriggerLooper::AllTracks);
       memcpy(displayFrame.notes, noteBanks[displayBank], sizeof displayFrame.notes);
+      if (visibleFill && visibleFill != TriggerLooper::AllTracks) {
+        for (uint8_t track = 0; track < TriggerLooper::TrackCount; ++track) {
+          if (visibleFill & (uint8_t(1) << track)) {
+            displayFrame.notes[track] = noteBanks[activeBank ^ 1][track];
+          }
+        }
+      }
       displayFrame.ratchet = ratchetBanks[activeBank].get(looper.track, editStep);
       displayDirty = false;
     }
