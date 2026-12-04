@@ -17,9 +17,12 @@ constexpr uint8_t ledPins[] = {A0, A1, A2, 0, 1, A3};
 constexpr uint8_t clockMask = _BV(PB5);
 constexpr uint8_t resetMask = _BV(PB3);
 constexpr uint8_t inputMask = clockMask | resetMask;
-constexpr uint16_t timerPeriodUs = 250;
-constexpr uint16_t pulseUs = 3000;
-constexpr uint16_t retriggerLowUs = 250;
+constexpr uint16_t timerTicksPerUs = F_CPU / 8 / 1000000UL;
+constexpr uint16_t pulseTicks = 3000 * timerTicksPerUs;
+constexpr uint16_t retriggerTicks = 250 * timerTicksPerUs;
+constexpr int16_t compareLeadTicks = 8 * timerTicksPerUs;
+constexpr uint8_t maxQueuedHits = 8;
+static_assert(timerTicksPerUs > 0 && pulseTicks < INT16_MAX, "Timer1 pulse timing must fit a signed timer delta");
 constexpr uint8_t debounceMs = 6;
 constexpr uint16_t holdMs = 600;
 constexpr uint8_t refreshMs = 40;
@@ -28,7 +31,7 @@ constexpr uint8_t allPages = 0xff;
 constexpr uint8_t homeModePage = _BV(2);
 constexpr uint8_t homeOutputPage = _BV(4);
 constexpr uint8_t homeDetailsPage = _BV(5);
-constexpr uint8_t homeKnobPage = _BV(7);
+constexpr uint8_t menuEncoderPage = _BV(2);
 constexpr uint8_t settingsPromptPage = _BV(1);
 constexpr uint8_t settingsFieldPages = 0x7c;  // Rows 2 through 6.
 constexpr uint8_t switchRoutePage = _BV(3);
@@ -40,14 +43,23 @@ PageOled display;
 TriggerRouter router;
 volatile uint8_t dirtyPages = allPages;
 
+enum class PulsePhase : uint8_t { Idle, High, Gap };
+
+struct Pulse {
+  PulsePhase phase = PulsePhase::Idle;
+  uint8_t queued = 0;
+  uint16_t highSince = 0;
+  uint16_t deadline = 0;
+};
+
 // The timing ISRs own the pulse state. The UI accesses the router atomically.
 uint8_t lastInputs = 0;
-uint8_t activeOutputs = 0;
-uint8_t pendingOutputs = 0;
-uint32_t pulseTime[TriggerRouter::OutputCount] = {};
+Pulse pulses[TriggerRouter::OutputCount];
+
+enum class Screen : uint8_t { Home, ModeSettings, Menu };
 
 struct Panel {
-  volatile bool settings = false;  // Also read by the input ISR.
+  volatile Screen screen = Screen::Home;  // Also read by the input ISR.
   bool editing = false;
   bool reversed = false;
   uint8_t field = 0;
@@ -70,24 +82,84 @@ void writeOutput(uint8_t index, uint8_t level) {
   digitalWrite(ledPins[index], level);
 }
 
-void triggerOutput(uint8_t output, uint32_t now) {
-  if (!output) {
+void pulseHigh(uint8_t index, Pulse& pulse) {
+  writeOutput(index, HIGH);
+  pulse.phase = PulsePhase::High;
+  pulse.highSince = TCNT1;
+  pulse.deadline = pulse.highSince + (pulse.queued ? retriggerTicks : pulseTicks);
+}
+
+void pulseLow(uint8_t index, Pulse& pulse) {
+  writeOutput(index, LOW);
+  pulse.phase = PulsePhase::Gap;
+  pulse.deadline = TCNT1 + retriggerTicks;
+}
+
+// Timer1 runs freely. Every armed deadline is within half its 16-bit range.
+void armPulseTimer() {
+  const uint16_t now = TCNT1;
+  int16_t earliest = INT16_MAX;
+  for (const Pulse& pulse : pulses) {
+    if (pulse.phase != PulsePhase::Idle) {
+      const int16_t remaining = static_cast<int16_t>(pulse.deadline - now);
+      if (remaining < earliest) {
+        earliest = remaining;
+      }
+    }
+  }
+  if (earliest == INT16_MAX) {
+    TIMSK1 &= ~_BV(OCIE1A);
     return;
   }
-  const uint8_t index = output - 1;
-  const uint8_t bit = uint8_t(1) << index;
-  if (pendingOutputs & bit) {
-    return;
+  const uint16_t target = now + (earliest > 0 ? earliest : 0);
+  OCR1A = target;
+  TIFR1 = _BV(OCF1A);
+  // The target may have passed while scanning outputs or clearing the flag.
+  if (static_cast<int16_t>(target - TCNT1) < compareLeadTicks) {
+    OCR1A = TCNT1 + compareLeadTicks;
   }
-  pulseTime[index] = now;
-  if (activeOutputs & bit) {
-    // Retrigger the same voice with a detectable low interval.
-    writeOutput(index, LOW);
-    activeOutputs &= ~bit;
-    pendingOutputs |= bit;
-  } else {
-    writeOutput(index, HIGH);
-    activeOutputs |= bit;
+  TIMSK1 |= _BV(OCIE1A);
+}
+
+void triggerOutput(uint8_t index) {
+  Pulse& pulse = pulses[index];
+  if (pulse.phase == PulsePhase::Idle) {
+    pulseHigh(index, pulse);
+  } else if (pulse.queued < maxQueuedHits) {
+    ++pulse.queued;
+    if (pulse.phase == PulsePhase::High && pulse.queued == 1) {
+      if (uint16_t(TCNT1 - pulse.highSince) >= retriggerTicks) {
+        pulseLow(index, pulse);
+      } else {
+        pulse.deadline = pulse.highSince + retriggerTicks;
+      }
+    }
+  }
+  armPulseTimer();
+}
+
+ISR(TIMER1_COMPA_vect) {
+  for (uint8_t index = 0; index < TriggerRouter::OutputCount; ++index) {
+    Pulse& pulse = pulses[index];
+    if (pulse.phase == PulsePhase::Idle || static_cast<int16_t>(TCNT1 - pulse.deadline) < 0) {
+      continue;
+    }
+    if (pulse.phase == PulsePhase::High) {
+      pulseLow(index, pulse);
+    } else if (pulse.queued) {
+      --pulse.queued;
+      pulseHigh(index, pulse);
+    } else {
+      pulse.phase = PulsePhase::Idle;
+    }
+  }
+  armPulseTimer();
+}
+
+ISR(TIMER1_OVF_vect) {
+  // Discard a stale Interval reference even if CLK is silent through a micros() wrap.
+  if (router.mode == Mode::Interval) {
+    router.expirePreviousClock(micros());
   }
 }
 
@@ -105,48 +177,18 @@ ISR(PCINT0_vect) {
     router.onReset();
   }
   if (rising & clockMask) {
-    const uint32_t now = micros();
-    triggerOutput(router.onClock(now), now);
+    const uint8_t output = router.onClock(micros());
+    if (output) {
+      triggerOutput(output - 1);
+    }
   }
-  if (rising && !panel.settings) {
+  if (rising && panel.screen == Screen::Home) {
     dirtyPages |= homeOutputPage;
     if (router.mode == Mode::Interval) {
       dirtyPages |= homeDetailsPage;
     }
-  } else if ((rising & resetMask) && router.mode == Mode::Switch) {
+  } else if ((rising & resetMask) && panel.screen == Screen::ModeSettings && router.mode == Mode::Switch) {
     dirtyPages |= switchRoutePage;
-  }
-}
-
-ISR(TIMER1_COMPA_vect) {
-  if (!activeOutputs && !pendingOutputs && router.mode != Mode::Interval) {
-    return;
-  }
-  const uint32_t now = micros();
-  if (router.mode == Mode::Interval) {
-    router.expirePreviousClock(now);
-  }
-  const uint8_t occupied = activeOutputs | pendingOutputs;
-  if (!occupied) {
-    return;
-  }
-  for (uint8_t index = 0; index < TriggerRouter::OutputCount; ++index) {
-    const uint8_t bit = uint8_t(1) << index;
-    if (!(occupied & bit)) {
-      continue;
-    }
-    const uint32_t elapsed = now - pulseTime[index];
-    if (pendingOutputs & bit) {
-      if (elapsed >= retriggerLowUs) {
-        writeOutput(index, HIGH);
-        pulseTime[index] = now;
-        pendingOutputs &= ~bit;
-        activeOutputs |= bit;
-      }
-    } else if (elapsed >= pulseUs) {
-      writeOutput(index, LOW);
-      activeOutputs &= ~bit;
-    }
   }
 }
 
@@ -224,8 +266,11 @@ void updateEncoder() {
   }
   const long delta = panel.reversed ? encoderPosition - position : position - encoderPosition;
   encoderPosition = position;
+  if (panel.screen == Screen::Menu) {
+    return;
+  }
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
-    if (!panel.settings) {
+    if (panel.screen == Screen::Home) {
       const long mode = static_cast<uint8_t>(router.mode) + delta;
       const Mode selected = static_cast<Mode>(wrapPosition(mode, static_cast<uint8_t>(Mode::Count)));
       if (selected != router.mode) {
@@ -275,19 +320,17 @@ void updateButton(uint32_t now) {
   const bool held = buttonChangedAt - pressedAt >= holdMs;
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
     if (held) {
-      if (panel.settings) {
-        panel.settings = false;
-        panel.editing = false;
-        dirtyPages = allPages;
-      } else {
-        panel.reversed = !panel.reversed;
-        dirtyPages |= homeKnobPage;
-      }
-    } else if (panel.settings) {
+      panel.screen = panel.screen == Screen::Home ? Screen::Menu : Screen::Home;
+      panel.editing = false;
+      dirtyPages = allPages;
+    } else if (panel.screen == Screen::Menu) {
+      panel.reversed = !panel.reversed;
+      dirtyPages |= menuEncoderPage;
+    } else if (panel.screen == Screen::ModeSettings) {
       panel.editing = !panel.editing;
       dirtyPages |= settingsPromptPage | selectedSettingsPage(panel.field);
     } else {
-      panel.settings = true;
+      panel.screen = Screen::ModeSettings;
       panel.field = 0;
       dirtyPages = allPages;
     }
@@ -351,7 +394,7 @@ void drawHome(uint8_t row) {
       display.print(F("Click: settings"));
       break;
     case 7:
-      display.print(framePanel.reversed ? F("Hold: normal knob") : F("Hold: reverse knob"));
+      display.print(F("Hold: global menu"));
       break;
     default:
       break;
@@ -425,6 +468,25 @@ void drawSettings(uint8_t row) {
   }
 }
 
+void drawMenu(uint8_t row) {
+  switch (row) {
+    case 0:
+      display.print(F("GLOBAL MENU"));
+      break;
+    case 2:
+      display.print(framePanel.reversed ? F("> Encoder: Reverse") : F("> Encoder: Normal"));
+      break;
+    case 6:
+      display.print(F("Click: toggle"));
+      break;
+    case 7:
+      display.print(F("Hold: home"));
+      break;
+    default:
+      break;
+  }
+}
+
 void updateDisplay(uint32_t now) {
   if (!displayReady) {
     if (now - lastDraw < 500) {
@@ -456,10 +518,10 @@ void updateDisplay(uint32_t now) {
   }
   display.startPage(displayPage);
   display.setCursor(0, displayPage * 8);
-  if (framePanel.settings) {
-    drawSettings(displayPage);
-  } else {
-    drawHome(displayPage);
+  switch (framePanel.screen) {
+    case Screen::Home: drawHome(displayPage); break;
+    case Screen::ModeSettings: drawSettings(displayPage); break;
+    case Screen::Menu: drawMenu(displayPage); break;
   }
   if (display.sendPage()) {
     framePages &= ~_BV(displayPage);
@@ -492,10 +554,9 @@ void setup() {
     TCCR1A = 0;
     TCCR1B = 0;
     TCNT1 = 0;
-    OCR1A = F_CPU / 8 / (1000000UL / timerPeriodUs) - 1;
-    TIFR1 = _BV(OCF1A);
-    TIMSK1 = _BV(OCIE1A);
-    TCCR1B = _BV(WGM12) | _BV(CS11);
+    TIFR1 = _BV(OCF1A) | _BV(TOV1);
+    TIMSK1 = _BV(TOIE1);
+    TCCR1B = _BV(CS11);
   }
 
   Wire.begin();

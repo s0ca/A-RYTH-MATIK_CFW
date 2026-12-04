@@ -2,7 +2,7 @@
 
 [Français](MANUEL-FR.md)
 
-Trigger Router distributes incoming hits across the six A‑RYTH‑MATIK outputs. Patch your trigger sequence into `CLK` and the outputs into voices, envelopes, or other trigger inputs. Each rising `CLK` edge routes a hit at its original timing.
+Trigger Router distributes incoming hits across the six A‑RYTH‑MATIK outputs. Patch your trigger sequence into `CLK` and the outputs into voices, envelopes, or other trigger inputs. Each rising `CLK` edge is processed as one hit.
 
 | Mode | Routing | Rising edge on `RST` |
 |---|---|---|
@@ -16,9 +16,10 @@ When `RST` and `CLK` are detected together, `RST` takes effect before the hit.
 
 With two enabled outputs and **No repeat** on, **Random** alternates between them after the first draw. Turn **No repeat** off to let the weights alone govern how often each voice plays.
 
-- **Home** · Turn the encoder to change modes and click to open the settings for the current mode. **Last** shows the last destination, **Next** the upcoming destination, and **Gap** the last measured interval. Hold for about 0.6 s and release to reverse the encoder direction.
+- **Home** · Turn the encoder to change modes and click to open the settings for the current mode. **Last** shows the last destination, **Next** the upcoming destination, and **Gap** the last measured interval.
 - **Settings** · Turn to select a row. Click to edit its value and click again to finish. Hold and release to go back home. Changes take effect while playing. Changing a group restarts playback at the first enabled group.
-- Settings last for the current session. At power-up the module restores the defaults and starts in **Groups** mode.
+- **Global menu** · From Home, hold the encoder for about 0.6 s and release. Click **Encoder: Normal** or **Encoder: Reverse** to change direction. Hold and release again to return Home. Trigger routing continues while the menu is open.
+- Settings, including encoder direction, last for the current session. At power-up the module restores the defaults and starts in **Groups** mode.
 
 ## First patch
 
@@ -26,7 +27,7 @@ Patch a drum pattern into `CLK` and connect three percussion voices to outputs 1
 
 ## Installation
 
-1. Download the Arduino ZIP from the [GitHub release](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases/tag/trigger-router-v0.1.1) and extract it.
+1. Download the Arduino ZIP from the [GitHub release](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases/tag/trigger-router-v0.1.2) and extract it.
 2. Disconnect Eurorack power before plugging the Nano into USB.
 3. In the Arduino IDE, install **Adafruit GFX Library** and Paul Stoffregen’s **Encoder** through Library Manager. Accept the dependencies for Adafruit GFX.
 4. Open [ARYTHMATIK_TriggerRouter.ino](ARYTHMATIK_TriggerRouter.ino) from the full sketch folder. Select **Arduino Nano**, the USB port, and either **ATmega328P** or **ATmega328P (Old Bootloader)** to match your board, then upload.
@@ -35,6 +36,8 @@ The **Trigger-Router-Nano.hex** release asset works with either bootloader. Set 
 
 ## Pulses
 
-Outputs produce pulses of about 3 ms. Leave at least 4 ms between hits routed to the same output for full-width pulses.
+An isolated hit produces a pulse of about 3 ms. Closely spaced hits on the same output can shorten pulses to about 250 µs, with about 250 µs low between them. A hit arriving during this low interval is queued. Each output can hold up to eight queued hits. When the queue fills, an additional hit on that output is dropped.
 
-In v0.1.1, **Interval** routes a gap exactly on a threshold to the next output. **Gap** displays the measurement in whole milliseconds.
+The minimum pulse width depends on the receiving module. For full 3 ms pulses on the same output, allow at least 3.25 ms between rising edges plus a margin.
+
+In **Interval** routes a gap exactly on a threshold to the next output. **Gap** displays the measurement in whole milliseconds.
