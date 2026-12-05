@@ -8,7 +8,7 @@ Le Trigger Looper enregistre et rejoue des triggers sur **six pistes**. Chaque p
 
 | Prise | Connexion |
 |---|---|
-| `OUT 1` à `OUT 6` | Entrées trigger de six voix, enveloppes ou autres destinations. Une sortie par piste. |
+| `OUT 1` à `OUT 6` | Six sorties trigger du module, une par piste. Branche chaque sortie sur l’entrée trigger d’une voix, d’une enveloppe ou d’un autre module. |
 | `CLK` | Horloge externe en mode `EXT`. Chaque front montant avance d’un pas. |
 | `RST` | Triggers 0–5 V pour enregistrer en prise ou piloter la lecture selon le mode choisi. |
 

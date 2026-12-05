@@ -1,23 +1,22 @@
-name: Trigger Looper CI/CD
+name: Build and release Nano firmware
 
 on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      firmware:
+        required: true
+        type: string
 
-permissions:
-  contents: read
-
-concurrency:
-  group: trigger-looper-${{ github.ref }}
+env:
+  FIRMWARE: ${{ inputs.firmware }}
 
 jobs:
   build:
     name: Build Nano firmware
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
     outputs:
       baseline: ${{ steps.compare.outputs.baseline }}
       changed: ${{ steps.compare.outputs.changed }}
@@ -34,19 +33,19 @@ jobs:
           arduino-cli core update-index
           arduino-cli lib update-index
           arduino-cli core install arduino:avr@1.8.8
-          arduino-cli lib install --no-deps "Adafruit GFX Library@1.12.1" "Adafruit BusIO@1.17.0" "Encoder@1.4.4"
+          arduino-cli lib install --no-deps "Adafruit GFX Library@1.12.1" "Adafruit BusIO@1.17.0" "Encoder@1.4.4" "Adafruit SSD1306@2.5.14"
       - name: Compile for both Nano bootloaders
         if: github.ref != 'refs/heads/main' || github.event_name == 'pull_request'
-        run: bash scripts/build-trigger-looper.sh "$RUNNER_TEMP/trigger-looper"
-      - name: Build and compare the latest release tag and candidate
+        run: bash scripts/build-firmware.sh "$FIRMWARE" "$RUNNER_TEMP/firmware"
+      - name: Build and compare the baseline and candidate
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         id: compare
         run: |
-          baseline=$(bash scripts/latest-trigger-looper-tag.sh)
-          output="$RUNNER_TEMP/trigger-looper"
-          bash scripts/compare-trigger-looper.sh "$output" "$baseline"
+          baseline=$(bash scripts/firmware-baseline.sh "$FIRMWARE")
+          output="$RUNNER_TEMP/firmware"
+          bash scripts/compare-firmware.sh "$FIRMWARE" "$output" "$baseline"
           echo "baseline=$baseline" >> "$GITHUB_OUTPUT"
-          if cmp -s "$output/baseline.hex" "$output/Trigger-Looper-Nano.hex"; then
+          if cmp -s "$output/baseline.hex" "$output/Firmware-Nano.hex"; then
             echo "HEX files match. No new release is needed."
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -57,8 +56,8 @@ jobs:
       - name: Store compiled firmware
         uses: actions/upload-artifact@v7
         with:
-          name: trigger-looper-nano-hex
-          path: ${{ runner.temp }}/trigger-looper/Trigger-Looper-Nano.hex
+          name: ${{ inputs.firmware }}-nano-hex
+          path: ${{ runner.temp }}/firmware/Firmware-Nano.hex
           if-no-files-found: error
 
   release:
@@ -76,10 +75,10 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
-          name: trigger-looper-nano-hex
-          path: ${{ runner.temp }}/trigger-looper
+          name: ${{ inputs.firmware }}-nano-hex
+          path: ${{ runner.temp }}/firmware
       - name: Publish a patch release if the firmware changed
         env:
           GH_TOKEN: ${{ github.token }}
-          BASELINE_TAG: ${{ needs.build.outputs.baseline }}
-        run: bash scripts/release-trigger-looper.sh "$RUNNER_TEMP/trigger-looper/Trigger-Looper-Nano.hex" "$BASELINE_TAG"
+          BASELINE: ${{ needs.build.outputs.baseline }}
+        run: bash scripts/release-firmware.sh "$FIRMWARE" "$RUNNER_TEMP/firmware/Firmware-Nano.hex" "$BASELINE"

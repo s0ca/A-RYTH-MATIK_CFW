@@ -8,7 +8,7 @@ Trigger Looper records and plays triggers on **six tracks**. Patterns A and B ha
 
 | Jack | Connection |
 |---|---|
-| `OUT 1` through `OUT 6` | Trigger inputs on six voices, envelopes, or other destinations. One output per track. |
+| `OUT 1` through `OUT 6` | Six trigger outputs on the module, one per track. Patch each output to a trigger input on a voice, envelope, or other module. |
 | `CLK` | External clock in `EXT` mode. Each rising edge advances one step. |
 | `RST` | 0–5 V triggers to record hits during a take or control playback in the selected RST mode. |
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-firmware=${1:?Usage: release-trigger-looper.sh PATH_TO_HEX BASELINE_TAG}
-baseline=${2:?A baseline tag is required}
+source "$(dirname "$0")/firmware-config.sh" "${1:?A firmware ID is required}"
+firmware=${2:?A HEX path is required}
+baseline=${3:?A baseline ref is required}
 commit=${GITHUB_SHA:?GitHub Actions commit required}
 repo=${GITHUB_REPOSITORY:?GitHub repository required}
 
@@ -17,35 +18,36 @@ if [[ "$commit" != "$main_commit" ]]; then
   exit 0
 fi
 
-previous=$(bash "$(dirname "$0")/latest-trigger-looper-tag.sh" "$commit")
+previous=$(bash "$(dirname "$0")/firmware-baseline.sh" "$firmware_id" "$commit")
 if [[ "$baseline" != "$previous" ]]; then
   if [[ $(git rev-parse "$previous^{commit}") == "$commit" ]]; then
     echo "This commit is already tagged as $previous."
     exit 0
   fi
-  echo "The latest release tag changed from $baseline to $previous. Rerun the workflow to compare against the new tag." >&2
+  echo "The release baseline changed from $baseline to $previous. Rerun the workflow to compare against the new tag." >&2
   exit 1
 fi
-pattern='^trigger-looper-v([0-9]+)\.([0-9]+)\.([0-9]+)$'
-[[ "$previous" =~ $pattern ]]
-version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((10#${BASH_REMATCH[3]} + 1))"
+if [[ "$previous" == "$initial_ref" ]]; then
+  version=$initial_version
+else
+  pattern="^${firmware_id}-v"'([0-9]+)\.([0-9]+)\.([0-9]+)$'
+  [[ "$previous" =~ $pattern ]]
+  version="${BASH_REMATCH[1]}.${BASH_REMATCH[2]}.$((10#${BASH_REMATCH[3]} + 1))"
+fi
 
-sources=(
-  ':(glob)ARYTHMATIK_TriggerLooper/**/*.ino'
-  ':(glob)ARYTHMATIK_TriggerLooper/**/*.c'
-  ':(glob)ARYTHMATIK_TriggerLooper/**/*.cpp'
-  ':(glob)ARYTHMATIK_TriggerLooper/**/*.h'
-  ':(glob)ARYTHMATIK_TriggerLooper/**/*.hpp'
-)
+sources=()
+for extension in ino c cpp h hpp S; do
+  sources+=(":(glob)$sketch/**/*.$extension")
+done
 test -s "$firmware"
 
-tag="trigger-looper-v$version"
-title="Trigger Looper v$version"
-marker='<!-- generated-by:trigger-looper-actions -->'
+tag="$firmware_id-v$version"
+title="$firmware_title v$version"
+marker="<!-- generated-by:$firmware_id-actions -->"
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-asset="Trigger-Looper-v$version-Nano.hex"
+asset="${firmware_title// /-}-v$version-Nano.hex"
 cp "$firmware" "$work/$asset"
 commits=$(git log --reverse --format=%H "$previous..$commit" -- "${sources[@]}")
 
@@ -65,11 +67,15 @@ write_changes() {
   printf '%s\n\n## English\n\n' "$marker"
   write_changes EN ''
   printf '\nFlash `%s` on an Arduino Nano ATmega328P with either bootloader. Disconnect Eurorack power before connecting USB.\n' "$asset"
-  printf '\n[English manual](https://github.com/%s/blob/%s/ARYTHMATIK_TriggerLooper/MANUAL-EN.md)\n' "$repo" "$tag"
+  if [[ -f "$sketch/MANUAL-EN.md" ]]; then
+    printf '\n[English manual](https://github.com/%s/blob/%s/%s/MANUAL-EN.md)\n' "$repo" "$tag" "$sketch"
+  fi
   printf '\n## Français\n\n'
   write_changes FR 'Titre du commit — '
   printf '\nTéléverse `%s` sur un Arduino Nano ATmega328P avec l’un ou l’autre bootloader. Débranche l’alimentation Eurorack avant de connecter l’USB.\n' "$asset"
-  printf '\n[Manuel français](https://github.com/%s/blob/%s/ARYTHMATIK_TriggerLooper/MANUEL-FR.md)\n' "$repo" "$tag"
+  if [[ -f "$sketch/MANUEL-FR.md" ]]; then
+    printf '\n[Manuel français](https://github.com/%s/blob/%s/%s/MANUEL-FR.md)\n' "$repo" "$tag" "$sketch"
+  fi
   printf '\n[Commits](https://github.com/%s/compare/%s...%s)\n' "$repo" "$previous" "$tag"
 } > "$work/notes.md"
 
@@ -85,7 +91,7 @@ draft=$(gh api --paginate --slurp "repos/$repo/releases?per_page=100" |
 if [[ -n "$draft" ]]; then
   gh api --method PATCH "repos/$repo/releases/$draft" -f target_commitish="$commit" -f name="$title" -F body=@"$work/notes.md" > /dev/null
   gh release upload "$tag" "$work/$asset" --clobber --repo "$repo"
-  gh release edit "$tag" --draft=false --latest --repo "$repo"
+  gh release edit "$tag" --draft=false "--latest=$release_latest" --repo "$repo"
 else
-  gh release create "$tag" "$work/$asset" --target "$commit" --title "$title" --notes-file "$work/notes.md" --latest --repo "$repo"
+  gh release create "$tag" "$work/$asset" --target "$commit" --title "$title" --notes-file "$work/notes.md" "--latest=$release_latest" --repo "$repo"
 fi

@@ -1,0 +1,24 @@
+name: Firmware CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: firmware-${{ github.ref }}
+
+jobs:
+  nano:
+    name: ${{ matrix.firmware }}
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [trigger-looper, trigger-router, patch-responder]
+    permissions:
+      contents: write
+    uses: ./.github/workflows/firmware-nano.yml
+    with:
+      firmware: ${{ matrix.firmware }}
