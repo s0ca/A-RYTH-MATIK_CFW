@@ -38,6 +38,9 @@ uint8_t drawnStep = 0xff;
 void driveOutputs() {
   const uint8_t desired = responder.outputs();
   const uint8_t changed = desired ^ drivenOutputs;
+  if (!changed) {
+    return;
+  }
   for (uint8_t index = 0; index < sizeof(outputPins); ++index) {
     const uint8_t mask = _BV(index);
     if (changed & mask) {
@@ -71,6 +74,9 @@ ISR(PCINT0_vect) {
 }
 
 ISR(TIMER1_COMPA_vect) {
+  if (responder.state() == PatchResponder::State::Idle && !drivenOutputs) {
+    return;
+  }
   responder.update(micros(), PINB & returnMask);
   driveOutputs();
 }
@@ -93,8 +99,6 @@ void updateButton(uint32_t now) {
 
 void showBootScreen() {
   display.clearDisplay();
-  display.setCursor(28, 16);
-  display.print(F("A-RYTH-MATIK"));
   display.setCursor(19, 24);
   display.print(F("PATCH RESPONDER"));
   for (uint8_t step = 0; step < 6; ++step) {
@@ -110,6 +114,59 @@ void showBootScreen() {
   display.display();
   bootShownAt = millis();
   bootScreenActive = true;
+}
+
+void drawCentered(const __FlashStringHelper* label, uint8_t top, uint8_t size) {
+  const uint8_t width = strlen_P(reinterpret_cast<PGM_P>(label)) * 6 * size;
+  display.setTextSize(size);
+  display.setCursor((display.width() - width) / 2, top);
+  display.print(label);
+}
+
+void drawProgress(uint8_t current, uint8_t completed) {
+  constexpr uint8_t markerSize = 8;
+  constexpr uint8_t markerGap = 9;
+  constexpr uint8_t rowWidth = PatchResponder::stepCount * (markerSize + markerGap) - markerGap;
+  const uint8_t left = (display.width() - rowWidth) / 2;
+  for (uint8_t marker = 1; marker <= PatchResponder::stepCount; ++marker) {
+    const uint8_t x = left + (marker - 1) * (markerSize + markerGap);
+    if (marker <= completed) {
+      display.fillRect(x, 42, markerSize, markerSize, SSD1306_WHITE);
+    } else {
+      display.drawRect(x, 42, markerSize, markerSize, SSD1306_WHITE);
+      if (marker == current) {
+        display.drawRect(x + 1, 43, markerSize - 2, markerSize - 2, SSD1306_WHITE);
+      }
+    }
+  }
+}
+
+void drawRunScreen(PatchResponder::State state, uint8_t step) {
+  using State = PatchResponder::State;
+  if (state == State::Idle) {
+    drawCentered(F("READY"), 11, 3);
+    drawProgress(0, 0);
+    drawCentered(F("Send CLK"), 56, 1);
+    return;
+  }
+
+  display.setTextSize(4);
+  display.setCursor((display.width() - 3 * 6 * 4) / 2, 4);
+  display.print(step);
+  display.print('/');
+  display.print(PatchResponder::stepCount);
+  drawProgress(step, state == State::Guard ? step : step - 1);
+  drawCentered(state == State::WaitReturn ? F("Waiting for RST") : F("Waiting for RST low"), 56, 1);
+}
+
+void drawFaultScreen(PatchResponder::State state, uint8_t step) {
+  using State = PatchResponder::State;
+  drawCentered(state == State::Missing ? F("NO RETURN") : F("RST HIGH"), 12, 2);
+  display.setTextSize(1);
+  display.setCursor((display.width() - 6 * 6) / 2, 34);
+  display.print(F("Step "));
+  display.print(step);
+  drawCentered(state == State::Recover ? F("Waiting for RST low") : F("Press to rearm"), 53, 1);
 }
 
 void updateDisplay(uint32_t now) {
@@ -138,27 +195,10 @@ void updateDisplay(uint32_t now) {
   drawnStep = step;
 
   display.clearDisplay();
-  display.setCursor(0, 0);
-  display.println(F("REPONDEUR DE PATCH"));
-  display.setCursor(0, 20);
-  if (step) {
-    display.print(F("Pas "));
-    display.print(step);
-    display.println(F(" / 4"));
-  }
-  display.setCursor(0, 36);
-  switch (state) {
-    case State::Idle:       display.println(F("Pret - entree CLK")); break;
-    case State::WaitLow:
-    case State::Recover:    display.println(F("Attente RST bas")); break;
-    case State::WaitReturn: display.println(F("Attente retour RST")); break;
-    case State::Guard:      display.println(F("Retour recu")); break;
-    case State::Missing:    display.println(F("Retour absent")); break;
-    case State::HeldHigh:   display.println(F("RST haut")); break;
-  }
-  if (state == State::Missing || state == State::HeldHigh) {
-    display.setCursor(0, 52);
-    display.println(F("Cliquer pour armer"));
+  if (state == State::Missing || state == State::HeldHigh || state == State::Recover) {
+    drawFaultScreen(state, step);
+  } else {
+    drawRunScreen(state, step);
   }
   display.display();
 }
