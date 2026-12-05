@@ -1,0 +1,110 @@
+name: Collision CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'ARYTHMATIK_Collision/**'
+      - 'scripts/build-collision.sh'
+      - '.github/workflows/collision.yml'
+  push:
+    branches: [main]
+    tags: ['collision-v*']
+    paths:
+      - 'ARYTHMATIK_Collision/**'
+      - 'scripts/build-collision.sh'
+      - '.github/workflows/collision.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collision-${{ github.ref }}
+
+jobs:
+  build:
+    name: Test and build Collision for Nano
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run timing tests
+        run: |
+          c++ -std=c++11 -Wall -Wextra -Werror ARYTHMATIK_Collision/tests/timing.cpp -o "$RUNNER_TEMP/collision-timing"
+          "$RUNNER_TEMP/collision-timing"
+      - uses: arduino/setup-arduino-cli@v2
+        with:
+          version: "1.5.1"
+      - name: Install build dependencies
+        run: |
+          arduino-cli core update-index
+          arduino-cli lib update-index
+          arduino-cli core install arduino:avr@1.8.8
+          arduino-cli lib install --no-deps "Adafruit GFX Library@1.12.1" "Adafruit BusIO@1.17.0" "Encoder@1.4.4"
+      - name: Compile for both bootloaders and package source
+        run: bash scripts/build-collision.sh "$RUNNER_TEMP/collision"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: collision-nano
+          path: |
+            ${{ runner.temp }}/collision/Collision-Nano.hex
+            ${{ runner.temp }}/collision/Collision-Arduino.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish tagged Collision release
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/collision-v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: collision-nano
+          path: ${{ runner.temp }}/collision
+      - name: Publish Collision release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ runner.temp }}/collision
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          pattern='^collision-v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$'
+          if [[ ! "$tag" =~ $pattern ]]; then
+            echo "Invalid Collision release tag: $tag" >&2
+            exit 1
+          fi
+
+          flags=(--latest=false)
+          status=""
+          if [[ -n "${BASH_REMATCH[1]}" ]]; then
+            flags+=(--prerelease)
+            status=$'Hardware timing and OLED still need bench validation.\n\nLe timing et l’OLED restent à valider sur Nano.\n\n'
+          fi
+
+          for asset in Collision-Nano.hex Collision-Arduino.zip; do
+            test -s "$asset"
+          done
+
+          if release=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets); then
+            jq -e '(.isDraft == false) and ([.assets[].name] | sort == ["Collision-Arduino.zip", "Collision-Nano.hex"])' <<< "$release" > /dev/null
+            echo "Collision release already contains the expected assets."
+            exit 0
+          fi
+
+          docs="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/$tag/ARYTHMATIK_Collision"
+          {
+            printf '%s' "$status"
+            printf '[English manual](%s/MANUAL-EN.md) · [Manuel français](%s/MANUEL-FR.md)\n\n' "$docs" "$docs"
+            printf 'The HEX supports the Nano ATmega328P with either bootloader. Disconnect Eurorack power before connecting USB.\n\n'
+            printf 'Le HEX est compatible avec les deux bootloaders du Nano ATmega328P. Débranche l’alimentation Eurorack avant de connecter l’USB.\n'
+          } > notes.md
+
+          gh release create "$tag" Collision-Nano.hex Collision-Arduino.zip \
+            --repo "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}" \
+            --title "Collision ${tag#collision-}" --notes-file notes.md
