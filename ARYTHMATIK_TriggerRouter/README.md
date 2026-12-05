@@ -1,6 +1,6 @@
 # Trigger Router
 
-[English](#english) · [Français](#français) · [GitHub Releases](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases)
+[English](#english) · [Français](#français) · [GitHub Releases](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases?q=trigger-router)
 
 ## Français
 

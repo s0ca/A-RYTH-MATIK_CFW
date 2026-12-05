@@ -4,7 +4,7 @@
 
 [English manual](MANUAL-EN.md) · [Manuel français](MANUEL-FR.md)
 
-[Releases and HEX downloads](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases) · [Changelog EN/FR](CHANGELOG.md)
+[Releases and HEX downloads](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases?q=trigger-looper) · [Changelog EN/FR](CHANGELOG.md)
 
 ## English
 
