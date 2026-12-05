@@ -1,4 +1,4 @@
-# A‑RYTH‑MATIK Trigger Looper
+# Trigger Looper
 
 [English](#english) · [Français](#français)
 
@@ -16,11 +16,13 @@ Six trigger tracks, one per output. Each pattern has 1–32 steps and defaults t
 - **Record.** Select a track and click to arm a one-loop take. Hold for about one second and release to arm continuous overdub. Recording begins at the next step 1. Tap the encoder or send triggers to `RST`. Hold for another second and release to end and save an overdub. **Undo overdub** removes the steps added in the last overdub.
 - **Edit steps and ratchets.** Choose **Edit track N** in the menu. Turn to select a step and click to toggle it. Hold and turn on a step to edit **Hits** (1–16), **Spread** (25–100%), and the curve (**Even** or **Accelerating**). Hold for about one second and release to leave the editor and save.
 - **Live mutes.** From playback, hold the encoder and turn it one detent counterclockwise. Turn to choose a track and click to mute or unmute it. Hold for about one second and release to return to the main screen. Mutes follow the outputs across patterns and fills.
-- **Patterns and fills.** In **Patterns A/B**, select **Length A** or **Length B** to set that pattern's length without switching playback. The grid shows up to 16 steps per page. A pattern switch or an `RST` fill starts at the next step 1 of the full loop. A fill plays the alternate pattern for its full length, then returns to step 1 of the main pattern. Both patterns and their lengths are saved separately to EEPROM. Earlier saves are imported at 16 steps. Use **Encoder Normal** / **Encoder Reverse** to save the encoder direction.
+- **Patterns and fills.** In **Patterns A/B**, select **Length A** or **Length B** to set that pattern's length without switching playback. The grid shows up to 16 steps per page. Pattern switches and fills start at the next loop boundary. Use **Fill tracks** to choose which tracks borrow steps and ratchets from the alternate pattern. Partial fills require equal lengths. Both patterns and their lengths are saved separately to EEPROM. Earlier saves are imported at 16 steps. Use **Encoder Normal** / **Encoder Reverse** to save the encoder direction.
+
+- **RST in playback.** In the menu, click **RST** to cycle **Fill**, **Reset** (restart at step 1 on the next clock step), and **A/B** (switch at the next loop boundary). During a take, `RST` still records hits.
 
 ### A/B and RST fill test patch
 
-Set `INT` to 120 BPM and use 16 steps for both patterns. Patch `OUT 1` to a kick, `OUT 2` to a snare or clap, `OUT 3` to a closed hi-hat, and a manual trigger source to `RST`. Program A, select **Patterns A/B → Copy A>B**, then edit B.
+Set `INT` to 120 BPM, select **RST Fill** and use 16 steps for both patterns. Patch `OUT 1` to a kick, `OUT 2` to a snare or clap, `OUT 3` to a closed hi-hat, and a manual trigger source to `RST`. Program A, select **Patterns A/B → Copy A>B**, then edit B.
 
 | Voice | Pattern A | Variation B |
 |---|---|---|
@@ -48,7 +50,7 @@ Six pistes, une par sortie. Chaque pattern a une longueur de 1 à 32 pas, avec 1
 
 ### Enregistrer
 
-1. Tourne l’encodeur pour choisir la piste. L’OLED indique la piste avec `>`.
+1. Tourne l’encodeur pour choisir la piste. Une barre à gauche du numéro indique la piste sélectionnée.
 2. Clique sur l’encodeur pour armer la piste. L’écran affiche `ARM`. Une nouvelle pression avant le début de la prise annule l’armement si tu la relâches avant le pas 1.
 3. Au prochain pas 1, l’écran affiche `REC`. Tape sur l’encodeur, envoie des triggers 0–5 V dans `RST`, ou combine les deux. Tu peux aussi armer avant de démarrer l’horloge.
 4. Au pas 1 suivant, les nouvelles frappes rejoignent le motif et deviennent audibles. Les six pistes continuent de jouer leurs motifs existants pendant la prise. Tu peux réarmer une piste pour lui ajouter des frappes.
@@ -70,12 +72,14 @@ Pour revenir sur le dernier overdub qui a ajouté des frappes, ouvre le menu cac
 - Dans le menu caché **Patterns A/B**, ouvre **Length A** ou **Length B** pour régler le pattern voulu sans changer celui en lecture. Tourne pour choisir 1 à 32 pas, puis clique pour valider. La nouvelle longueur prend effet au prochain pas 1 de ce pattern. Les pas masqués par un raccourcissement reviennent si tu rallonges le pattern.
 - Clique sur **Play A** ou **Play B**. Le changement se fait au prochain pas 1 de la boucle entière, même si les patterns ont des longueurs différentes. Si l’horloge attend son premier front ou si le transport est arrêté, le choix prend effet immédiatement.
 - Pour créer une variation, sélectionne **Copy A>B** ou **Copy B>A**, puis maintiens l’encodeur environ une seconde et relâche. La copie remplace la longueur, les six pistes et les ratchets du pattern de destination.
-- En lecture, envoie un trigger sur `RST` pour lancer l’autre pattern au prochain pas 1. Il joue sur toute sa longueur, puis le pattern principal reprend au pas 1. L’écran affiche `FILL+` en attente puis `FILL` pendant la variation. Un pattern de variation vide ne déclenche pas de fill. Les triggers reçus pendant le fill sont ignorés.
-- En prise, `RST` enregistre les frappes. Armer une prise annule le fill en attente et tout changement A/B en attente. Entrer dans l’éditeur conserve également le pattern que tu as sélectionné pour le modifier.
+- En lecture, sélectionne **RST Fill** et envoie un trigger sur `RST` pour lancer l’autre pattern au prochain pas 1. Il joue sur toute sa longueur, puis le pattern principal reprend au pas 1. L’écran affiche `FILL+` en attente puis `FILL` pendant la variation. Un pattern de variation vide ne déclenche pas de fill. Les triggers reçus pendant le fill sont ignorés.
+- Dans **Fill tracks**, choisis les pistes qui empruntent leurs pas et leurs ratchets à l’autre pattern. Les fills partiels demandent deux longueurs égales.
+- Dans le menu, clique sur **RST** pour choisir **Fill**, **Reset** (rejoue le pas 1 au prochain pas d’horloge) ou **A/B** (bascule au prochain début de boucle).
+- En prise, `RST` enregistre les frappes dans les trois modes. Armer une prise annule le fill en attente et tout changement A/B en attente. Entrer dans l’éditeur conserve également le pattern que tu as sélectionné pour le modifier.
 
 #### Patch de test A/B et fill via RST
 
-Règle l’horloge sur **INT à 120 BPM** avec 16 pas par pattern. Patche `OUT 1` vers un kick, `OUT 2` vers une caisse claire ou un clap, et `OUT 3` vers un charley fermé. Branche une source de triggers manuels sur `RST`.
+Règle l’horloge sur **INT à 120 BPM**, sélectionne **RST Fill** et règle les deux patterns à 16 pas. Patche `OUT 1` vers un kick, `OUT 2` vers une caisse claire ou un clap, et `OUT 3` vers un charley fermé. Branche une source de triggers manuels sur `RST`.
 
 Programme le pattern A, puis utilise **Patterns A/B → Copy A>B**. Passe sur B pour ajouter la variation. Les numéros du tableau correspondent aux pas 1 à 16 de l’éditeur.
 

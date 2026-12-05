@@ -2,7 +2,7 @@
 
 [English manual](MANUAL-EN.md) · [README du projet](README.md)
 
-Le Trigger Looper transforme l’A‑RYTH‑MATIK en looper de triggers sur **six pistes**. Chaque pattern A ou B a sa propre longueur, de 1 à 32 pas. Les deux commencent à 16 pas, soit une mesure en 4/4 à quatre pas par temps.
+Le Trigger Looper enregistre et rejoue des triggers sur **six pistes**. Chaque pattern A ou B a sa propre longueur, de 1 à 32 pas. Les deux commencent à 16 pas, soit une mesure en 4/4 à quatre pas par temps.
 
 ## Premier patch
 
@@ -10,7 +10,7 @@ Le Trigger Looper transforme l’A‑RYTH‑MATIK en looper de triggers sur **si
 |---|---|
 | `OUT 1` à `OUT 6` | Entrées trigger de six voix, enveloppes ou autres destinations. Une sortie par piste. |
 | `CLK` | Horloge externe en mode `EXT`. Chaque front montant avance d’un pas. |
-| `RST` | Triggers 0–5 V pour enregistrer en prise ou demander un fill en lecture. |
+| `RST` | Triggers 0–5 V pour enregistrer en prise ou piloter la lecture selon le mode choisi. |
 
 1. Branche `OUT 1` sur l’entrée trigger d’un kick. À l’allumage, le module attend une horloge externe sur le pattern A.
 2. Pour jouer sans horloge externe, maintiens l’encodeur enfoncé, tourne d’un cran à droite et relâche. Clique sur **Source** pour passer à `INT`, puis sélectionne **Back**. Le tempo interne démarre à 120 BPM.
@@ -22,14 +22,26 @@ Le menu propose aussi **Tempo** (40 à 240 BPM), **Stop** et **Start**. Stop cou
 
 | Geste depuis l’écran principal | Action |
 |---|---|
-| Tourner | Choisir une piste. La flèche `>` indique la sélection. |
+| Tourner | Choisir une piste. La barre à gauche indique la sélection. |
 | Clic court | Armer une prise d’un tour. |
 | Maintenir environ une seconde, puis relâcher | Armer un overdub continu. Pendant l’overdub, le même geste termine la prise. |
 | Maintenir au moins deux secondes en lecture, puis relâcher | Vider la piste sélectionnée. |
 | Maintenir et tourner à gauche, puis relâcher | Ouvrir `MUTE`. |
-| Maintenir et tourner à droite, puis relâcher | Ouvrir le menu caché. |
+| Maintenir et tourner à droite, puis relâcher | Ouvrir le menu. |
+
+Le bas de l’écran affiche `<Mute` et `Menu>` de part et d’autre de `Hold+turn` quand ces raccourcis sont disponibles. Deux petits traits au-dessus et en dessous de la grille indiquent le pas courant.
 
 Si l’encodeur tourne à l’envers, maintiens-le enfoncé et tourne d’un cran à gauche pour atteindre le menu. Clique sur **Encoder Normal** ou **Encoder Reverse** pour basculer le sens. Le réglage prend effet immédiatement et est conservé en EEPROM au rallumage.
+
+## Configurer l’entrée RST
+
+Maintiens l’encodeur et tourne à droite pour ouvrir le menu. Sélectionne **RST** et clique pour faire défiler les actions en lecture.
+
+- **Fill** prépare le fill configuré pour le début du prochain tour. C’est le mode par défaut à l’allumage.
+- **Reset** rejoue le pas 1 du pattern principal au prochain pas de l’horloge active. En `EXT`, si `RST` et `CLK` arrivent ensemble, ce front joue le pas 1. Le reset coupe le fill en cours et annule les fills et bascules en attente quand il prend effet.
+- **A/B** bascule vers l’autre pattern au début du prochain tour. Plusieurs impulsions avant ce début demandent une seule bascule. Les éditeurs de pas et de ratchets ignorent temporairement cette action pour garder les modifications sur le pattern sélectionné.
+
+En `REC` ou `DUB`, `RST` enregistre les frappes dans les trois modes. Si le front d’horloge qui lance la prise arrive avec un trigger sur `RST`, la frappe est enregistrée au pas 1.
 
 ## Enregistrer et annuler une prise
 
@@ -41,7 +53,7 @@ Le looper quantifie une frappe vers le pas courant ou le suivant, selon la moiti
 
 ## Placer des pas et des ratchets
 
-1. Sélectionne une piste, ouvre le menu caché et clique sur **Edit track N**.
+1. Sélectionne une piste, ouvre le menu et clique sur **Edit track N**.
 2. Tourne pour déplacer le cadre sur les pas du pattern. L’écran affiche les pas 1 à 16 et 17 à 32 sur deux pages. Il suit le curseur en édition et la tête de lecture en jeu. Clique pour activer ou désactiver la case sélectionnée. Une case pleine est active.
 3. Sur un pas, maintiens l’encodeur enfoncé et tourne pour ouvrir ses réglages de ratchet. Tourne pour choisir **Hits** (1 à 16 coups). Clique pour passer à l’**Spread** (25, 50, 75 ou 100 % du pas), puis à la **courbe** (**Even** pour une courbe régulière, **Accelerating** pour une courbe accélérée). Clique encore pour revenir à la grille.
 4. Maintiens environ une seconde, puis relâche pour quitter et sauvegarder. Tu peux éditer avec l’horloge arrêtée ou sans câble sur `CLK` et `RST`.
@@ -61,7 +73,7 @@ Maintiens environ une seconde et relâche pour revenir à la grille principale. 
 - **Régler la longueur.** Dans **Patterns A/B**, clique sur **Length A** ou **Length B** pour choisir le pattern à modifier pendant que la lecture continue. Tourne pour choisir 1 à 32 pas, puis clique pour sauvegarder. La nouvelle longueur prend effet au prochain pas 1 de ce pattern. Raccourcir la boucle masque les pas suivants. Ils redeviennent accessibles si tu rallonges la boucle.
 - **Changer de pattern.** Dans **Patterns A/B**, clique sur **Play A** ou **Play B**. Le changement se fait au prochain pas 1 de la boucle entière. Avec le transport arrêté ou avant le premier front, il prend effet tout de suite.
 - **Créer une variation.** Sélectionne **Copy A>B** ou **Copy B>A**, maintiens environ une seconde, puis relâche. La copie remplace la longueur, les six pistes et les ratchets du pattern de destination.
-- **Jouer un fill.** En `PLAY`, un trigger sur `RST` prépare un fill pour le prochain pas 1. Si les six pistes sont sélectionnées, le pattern de variation joue sur toute sa longueur. Le pattern principal reprend ensuite au pas 1. L’écran affiche `FILL+` en attente et `FILL` pendant la lecture. Il faut au moins un pas actif sur une piste sélectionnée dans la longueur du pattern de variation. Les triggers reçus pendant le fill sont ignorés jusqu’au retour du pattern principal.
+- **Jouer un fill.** Règle **RST** sur **Fill**. En `PLAY`, un trigger sur `RST` prépare un fill pour le prochain pas 1. Si les six pistes sont sélectionnées, le pattern de variation joue sur toute sa longueur. Le pattern principal reprend ensuite au pas 1. L’écran affiche `FILL+` en attente et `FILL` pendant la lecture. Il faut au moins un pas actif sur une piste sélectionnée dans la longueur du pattern de variation. Les triggers reçus pendant le fill sont ignorés jusqu’au retour du pattern principal.
 - **Choisir les pistes du fill.** Dans **Patterns A/B → Fill tracks**, tourne pour choisir une piste et clique pour changer son état. Les pistes soulignées empruntent les pas et les ratchets de l’autre pattern pendant un tour. Les autres continuent de jouer le pattern principal. Maintiens l’encodeur, puis relâche pour revenir au menu. Les fills partiels demandent la même longueur pour A et B. Sélectionne les six pistes pour un fill complet avec des longueurs indépendantes, ou décoche-les toutes pour désactiver le fill. Les six pistes sont sélectionnées à l’allumage. Un fill en cours garde sa sélection jusqu’à la fin du tour.
 
 En prise, `RST` enregistre les frappes. Armer une prise annule les demandes de fill et de changement de pattern en attente.

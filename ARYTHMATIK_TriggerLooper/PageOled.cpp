@@ -40,12 +40,8 @@ PageOled::BootScreen PageOled::updateBootScreen(const __FlashStringHelper* firmw
   if (bootPage < PageCount) {
     startPage(bootPage);
     switch (bootPage) {
-      case 2:
-        setCursor(28, 16);
-        print(F("A-RYTH-MATIK"));
-        break;
       case 3:
-        setCursor(22, 24);
+        setCursor((Width - 6 * strlen_P(reinterpret_cast<PGM_P>(firmwareName))) / 2, 24);
         print(firmwareName);
         break;
       case 5:

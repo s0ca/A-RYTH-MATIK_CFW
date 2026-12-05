@@ -2,7 +2,7 @@
 
 [Manuel français](MANUEL-FR.md) · [Project README](README.md)
 
-Trigger Looper turns the A‑RYTH‑MATIK into a **six-track trigger looper**. Patterns A and B have independent lengths of 1–32 steps. Both default to 16 steps, one bar in 4/4 at four steps per beat.
+Trigger Looper records and plays triggers on **six tracks**. Patterns A and B have independent lengths of 1–32 steps. Both default to 16 steps, one bar in 4/4 at four steps per beat.
 
 ## First patch
 
@@ -10,7 +10,7 @@ Trigger Looper turns the A‑RYTH‑MATIK into a **six-track trigger looper**. P
 |---|---|
 | `OUT 1` through `OUT 6` | Trigger inputs on six voices, envelopes, or other destinations. One output per track. |
 | `CLK` | External clock in `EXT` mode. Each rising edge advances one step. |
-| `RST` | 0–5 V triggers to record hits during a take or request a fill during playback. |
+| `RST` | 0–5 V triggers to record hits during a take or control playback in the selected RST mode. |
 
 1. Connect `OUT 1` to a kick voice's trigger input. At power-up the module waits for an external clock on pattern A.
 2. To play without an external clock, hold the encoder, turn it one detent clockwise, and release. Click **Source** to select `INT`, then choose **Back**. The internal tempo starts at 120 BPM.
@@ -22,14 +22,26 @@ The menu also has **Tempo** (40 to 240 BPM), **Stop**, and **Start**. Stop silen
 
 | Gesture from the main screen | Action |
 |---|---|
-| Turn | Select a track. The `>` arrow marks your selection. |
+| Turn | Select a track. The bar at the left marks the selection. |
 | Short click | Arm a one-loop take. |
 | Hold for about one second, then release | Arm a continuous overdub. Use the same gesture during the overdub to end the take. |
 | Hold for at least two seconds during playback, then release | Clear the selected track. |
 | Hold and turn counterclockwise, then release | Open `MUTE`. |
-| Hold and turn clockwise, then release | Open the hidden menu. |
+| Hold and turn clockwise, then release | Open the menu. |
 
-If the encoder turns the wrong way, hold it and turn one detent counterclockwise to reach the hidden menu. Click **Encoder Normal** or **Encoder Reverse** to toggle the direction. The change takes effect immediately and is saved to EEPROM across power cycles.
+The footer shows `<Mute` and `Menu>` on either side of `Hold+turn` when these shortcuts are available. Short marks above and below the grid identify the current step.
+
+If the encoder turns the wrong way, hold it and turn one detent counterclockwise to reach the menu. Click **Encoder Normal** or **Encoder Reverse** to toggle the direction. The change takes effect immediately and is saved to EEPROM across power cycles.
+
+## Assign the RST input
+
+Hold and turn clockwise to open the menu. Select **RST** and click to cycle the playback action.
+
+- **Fill** queues the configured fill for the next loop. This is the power-up default.
+- **Reset** plays step 1 of the main pattern on the next step from the active clock. In `EXT`, a simultaneous `RST` and `CLK` edge plays step 1 on that edge. Reset ends a running fill and cancels pending fills and switches when it takes effect.
+- **A/B** switches to the other pattern at the next loop boundary. Several pulses before that boundary queue one switch. The step and ratchet editors temporarily ignore this action so edits stay on the selected pattern.
+
+During `REC` or `DUB`, `RST` records hits in all three modes. A coincident clock edge that starts an armed take records the hit on step 1.
 
 ## Record and undo a take
 
@@ -41,7 +53,7 @@ The looper quantizes a hit to the current or next step according to which half o
 
 ## Place steps and ratchets
 
-1. Select a track, open the hidden menu, and click **Edit track N**.
+1. Select a track, open the menu, and click **Edit track N**.
 2. Turn to move the outline across the pattern. The screen shows steps 1–16 and 17–32 on separate pages. It follows the cursor in the editor and the playhead during playback. Click to toggle the outlined step. A filled cell is active.
 3. On a step, hold the encoder and turn to open its ratchet settings. Turn to choose **Hits** (1 to 16). Click to move to **Spread** (25, 50, 75, or 100% of the step), then to the **curve** (**Even** or **Accelerating**). Click again to return to the grid.
 4. Hold for about one second and release to exit and save. You can edit with the clock stopped or with nothing patched to `CLK` or `RST`.
@@ -61,7 +73,7 @@ Hold for about one second and release to return to the main grid. Mutes follow t
 - **Set the length.** In **Patterns A/B**, click **Length A** or **Length B** to choose which pattern to edit while playback continues. Turn to choose 1–32 steps, then click to save. The change takes effect the next time that pattern reaches step 1. Shortening a pattern hides later steps. Extending it restores them.
 - **Switch patterns.** In **Patterns A/B**, click **Play A** or **Play B**. The switch happens at the next step 1 of the entire loop. It takes effect immediately while stopped or before the first clock edge.
 - **Create a variation.** Select **Copy A>B** or **Copy B>A**, hold for about one second, and release. Copying replaces the length, all six tracks, and the ratchets in the destination pattern.
-- **Play a fill.** In `PLAY`, a trigger on `RST` queues a fill for the next step 1. With all six tracks selected, the alternate pattern plays for its full length. The main pattern then restarts at step 1. The display shows `FILL+` while queued and `FILL` during playback. A fill needs at least one note within the alternate pattern's length on a selected track. Triggers received during the fill are ignored until the main pattern returns.
+- **Play a fill.** Set **RST** to **Fill**. In `PLAY`, a trigger on `RST` queues a fill for the next step 1. With all six tracks selected, the alternate pattern plays for its full length. The main pattern then restarts at step 1. The display shows `FILL+` while queued and `FILL` during playback. A fill needs at least one note within the alternate pattern's length on a selected track. Triggers received during the fill are ignored until the main pattern returns.
 - **Fill selected tracks.** In **Patterns A/B → Fill tracks**, turn to select a track and click to toggle it. An underline marks tracks that borrow notes and ratchets from the alternate pattern for one loop. The other tracks keep playing the main pattern. Hold the encoder and release to go back. Partial fills require A and B to have equal lengths. Select all six for full fills with independent lengths, or deselect all six to turn fills off. Selection resets to all six at power-up. A fill already playing keeps its selection until the loop ends.
 
 During a take, `RST` records hits. Arming a take cancels any queued fill or pattern switch.
