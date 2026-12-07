@@ -21,6 +21,7 @@ constexpr uint8_t oledAddress = 0x3c;
 constexpr uint8_t defaultWindow = 20;
 constexpr uint8_t minWindow = 2;
 constexpr uint8_t maxWindow = 50;
+constexpr uint16_t bootHoldMs = 1400;
 static_assert(F_CPU == 16000000UL, "Collision requires a 16 MHz Nano");
 
 Encoder encoder(3, 2);
@@ -242,7 +243,7 @@ class CollisionDisplay : public Adafruit_GFX {
       if (!page) {
         const uint32_t now = millis();
         if (booting && bootDrawn) {
-          if (now - lastFrame < 1400) {
+          if (now - lastFrame < bootHoldMs) {
             return;
           }
           booting = false;
