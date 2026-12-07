@@ -6,6 +6,8 @@
 
 [Releases and HEX downloads](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases?q=trigger-looper) · [Changelog EN/FR](CHANGELOG.md)
 
+[MIT License / Licence MIT](../LICENSE) · © 2026 s0ca
+
 ## English
 
 Six trigger tracks, one per output. Each pattern has 1–32 steps and defaults to 16. At four steps per beat, 16 steps give one bar in 4/4 and 32 give two bars.

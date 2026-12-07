@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 s0ca
+// SPDX-License-Identifier: MIT
+
 #include <Arduino.h>
 #include <Encoder.h>
 #include <Wire.h>

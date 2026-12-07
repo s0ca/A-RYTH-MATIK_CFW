@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 s0ca
+// SPDX-License-Identifier: MIT
+
 #include <Adafruit_SSD1306.h>
 #include <Arduino.h>
 #include <Wire.h>

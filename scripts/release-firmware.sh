@@ -76,6 +76,7 @@ write_changes() {
   if [[ -f "$sketch/MANUEL-FR.md" ]]; then
     printf '\n[Manuel français](https://github.com/%s/blob/%s/%s/MANUEL-FR.md)\n' "$repo" "$tag" "$sketch"
   fi
+  printf '\n[MIT License / Licence MIT](https://github.com/%s/blob/%s/LICENSE) · © 2026 s0ca\n' "$repo" "$tag"
   printf '\n[Commits](https://github.com/%s/compare/%s...%s)\n' "$repo" "$previous" "$tag"
 } > "$work/notes.md"
 

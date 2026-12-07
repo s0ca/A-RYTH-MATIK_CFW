@@ -2,6 +2,8 @@
 
 [English](#english) · [Français](#français) · [GitHub Releases](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases?q=trigger-router)
 
+[Licence MIT / MIT License](../LICENSE) · © 2026 s0ca
+
 ## Français
 
 Répartiteur de frappes pour Arduino Nano ATmega328P. Les cinq modes distribuent les triggers sur six sorties.

@@ -20,6 +20,7 @@ archive=Collision-Arduino.zip
 package=$(mktemp -d)
 trap 'rm -rf "$package"' EXIT
 zip -q "$package/$archive" \
+  LICENSE \
   "$sketch/$sketch.ino" "$sketch/Collision.h" "$sketch/tests/timing.cpp" \
   "$sketch/README.md" "$sketch/MANUAL-EN.md" "$sketch/MANUEL-FR.md" \
   scripts/build-collision.sh .github/workflows/collision.yml

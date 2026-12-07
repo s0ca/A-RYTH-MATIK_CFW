@@ -101,6 +101,7 @@ jobs:
           {
             printf '%s' "$status"
             printf '[English manual](%s/MANUAL-EN.md) · [Manuel français](%s/MANUEL-FR.md)\n\n' "$docs" "$docs"
+            printf '[MIT License / Licence MIT](%s/%s/blob/%s/LICENSE) · © 2026 s0ca\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$tag"
             printf 'The HEX supports the Nano ATmega328P with either bootloader. Disconnect Eurorack power before connecting USB.\n\n'
             printf 'Le HEX est compatible avec les deux bootloaders du Nano ATmega328P. Débranche l’alimentation Eurorack avant de connecter l’USB.\n'
           } > notes.md

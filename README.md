@@ -6,6 +6,8 @@
 
 Custom firmware for Modulove’s A‑RYTH‑MATIK. Each firmware has its own folder with its Arduino sketch.
 
+The four custom firmwares and their documentation are available under the [MIT License](LICENSE), with attribution to **s0ca**.
+
 | Firmware | Description | Documentation | Releases |
 |---|---|---|---|
 | [Trigger Looper](ARYTHMATIK_TriggerLooper/#english) | Six-track trigger looper with 1–32 steps per pattern, overdub, ratchets, live mutes, per-track fills, and configurable RST (Fill, Reset, or A/B). | [English](ARYTHMATIK_TriggerLooper/MANUAL-EN.md) · [French](ARYTHMATIK_TriggerLooper/MANUEL-FR.md) | [View releases](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases?q=trigger-looper) |
@@ -18,6 +20,8 @@ Custom firmware for Modulove’s A‑RYTH‑MATIK. Each firmware has its own fol
 ## Français
 
 Firmwares alternatifs pour l’A‑RYTH‑MATIK de Modulove. Chaque firmware a son propre dossier avec son sketch Arduino.
+
+Les quatre firmwares et leur documentation sont sous [licence MIT](LICENSE), avec attribution à **s0ca**.
 
 | Firmware | Description | Documentation | Versions |
 |---|---|---|---|

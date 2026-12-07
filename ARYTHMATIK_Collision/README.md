@@ -2,6 +2,8 @@
 
 [Manuel français](MANUEL-FR.md) · [English manual](MANUAL-EN.md)
 
+[Licence MIT / MIT License](../LICENSE) · © 2026 s0ca
+
 Deux trains de triggers sur CLK et RST. L’encodeur règle la fenêtre de 2 à 50 ms, à 20 ms au démarrage. La durée est figée à la capture du premier front de chaque événement. La faceplate existante indique les six sorties.
 
 Au démarrage, l’OLED affiche le motif de la façade et la signature `s0ca` pendant 1,4 s. Le traitement des triggers est déjà actif. L’accueil montre la fenêtre en millisecondes et les six sorties, qui s’inversent à l’écran quand elles déclenchent. Appuyer sur l’encodeur pour ouvrir les diagnostics, puis à nouveau pour revenir à l’accueil. L’indicateur `WAIT` signale l’attente du silence et `OVF` reste visible après un débordement.
