@@ -22,7 +22,7 @@ constexpr uint16_t serviceTicks = F_CPU / 8 / 4000;
 constexpr uint8_t oledAddress = 0x3c;
 constexpr uint8_t debounceMs = 20;
 constexpr uint8_t refreshMs = 40;
-constexpr uint16_t bootHoldMs = 2000;
+constexpr uint16_t bootHoldMs = 1400;
 
 PatchResponder responder;
 Adafruit_SSD1306 display(128, 64, &Wire, -1);
