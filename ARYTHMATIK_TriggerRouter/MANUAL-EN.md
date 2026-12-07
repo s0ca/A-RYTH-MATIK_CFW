@@ -16,7 +16,7 @@ When `RST` and `CLK` are detected together, `RST` takes effect before the hit.
 
 With two enabled outputs and **No repeat** on, **Random** alternates between them after the first draw. Turn **No repeat** off to let the weights alone govern how often each voice plays.
 
-- **Home** · Turn the encoder to change modes and click to open the settings for the current mode. **Last** shows the last destination, **Next** the upcoming destination, and **Gap** the last measured interval.
+- **Home** · The mode is at the top and the last destination appears in large type as `OUT 1` through `OUT 6`. A dash means no output fired on the last hit or no hit has played yet. **Next** shows the upcoming destination in Groups, Steps and Switch. **Gap** shows the latest interval in Interval mode. `Turn: mode` changes the mode, `Click: edit` opens that mode’s settings, and `Hold: menu` opens the global menu on release.
 - **Settings** · Turn to select a row. Click to edit its value and click again to finish. Hold and release to go back home. Changes take effect while playing. Changing a group restarts playback at the first enabled group.
 - **Global menu** · From Home, hold the encoder for about 0.6 s and release. Click **Encoder: Normal** or **Encoder: Reverse** to change direction. Hold and release again to return Home. Trigger routing continues while the menu is open.
 - Settings, including encoder direction, last for the current session. At power-up the module restores the defaults and starts in **Groups** mode.

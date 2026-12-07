@@ -31,8 +31,8 @@ constexpr uint16_t holdMs = 600;
 constexpr uint8_t refreshMs = 40;
 constexpr uint8_t settingsRows = 5;
 constexpr uint8_t allPages = 0xff;
-constexpr uint8_t homeModePage = _BV(2);
-constexpr uint8_t homeOutputPage = _BV(4);
+constexpr uint8_t homeModePage = _BV(0);
+constexpr uint8_t homeOutputPages = _BV(1) | _BV(2) | _BV(3) | _BV(4);
 constexpr uint8_t homeDetailsPage = _BV(5);
 constexpr uint8_t menuEncoderPage = _BV(2);
 constexpr uint8_t settingsPromptPage = _BV(1);
@@ -186,10 +186,7 @@ ISR(PCINT0_vect) {
     }
   }
   if (rising && panel.screen == Screen::Home) {
-    dirtyPages |= homeOutputPage;
-    if (router.mode == Mode::Interval) {
-      dirtyPages |= homeDetailsPage;
-    }
+    dirtyPages |= homeOutputPages | homeDetailsPage;
   } else if ((rising & resetMask) && panel.screen == Screen::ModeSettings && router.mode == Mode::Switch) {
     dirtyPages |= switchRoutePage;
   }
@@ -278,7 +275,7 @@ void updateEncoder() {
       const Mode selected = static_cast<Mode>(wrapPosition(mode, static_cast<uint8_t>(Mode::Count)));
       if (selected != router.mode) {
         router.selectMode(selected);
-        dirtyPages |= homeModePage | homeOutputPage | homeDetailsPage;
+        dirtyPages |= homeModePage | homeOutputPages | homeDetailsPage;
       }
     } else if (panel.editing) {
       editValue(delta);
@@ -361,20 +358,23 @@ void printOutput(uint8_t output) {
 void drawHome(uint8_t row) {
   switch (row) {
     case 0:
-      display.print(F("TRIGGER ROUTER"));
-      break;
-    case 2:
-      display.print(F("< "));
+      display.fillRect(0, 0, 56, 8, PageOled::White);
+      display.setTextColor(0);
+      display.setCursor(2, 0);
       display.print(modeName(frameRouter.mode));
-      display.print(F(" >"));
+      display.setTextColor(PageOled::White);
+      display.setCursor(68, 0);
+      display.print(F("Turn: mode"));
       break;
+    case 1:
+    case 2:
+    case 3:
     case 4:
-      display.print(F("Last: "));
+      display.setTextSize(4);
+      display.setCursor(4, 8);
+      display.print(F("OUT "));
       printOutput(frameRouter.hasPlayed ? frameRouter.lastOutput : 0);
-      if (frameRouter.mode != Mode::Interval && frameRouter.mode != Mode::Random) {
-        display.print(F("   Next: "));
-        printOutput(frameRouter.nextOutput());
-      }
+      display.setTextSize(1);
       break;
     case 5:
       if (frameRouter.mode == Mode::Interval) {
@@ -385,19 +385,28 @@ void drawHome(uint8_t row) {
         } else {
           display.print('-');
         }
-      } else if (frameRouter.mode == Mode::Switch) {
-        display.print(F("RST: next output"));
-      } else if (frameRouter.mode == Mode::Random) {
-        display.print(F("RST: clear last"));
       } else {
-        display.print(F("RST: restart"));
+        if (frameRouter.mode != Mode::Random) {
+          display.print(F("Next: "));
+          printOutput(frameRouter.nextOutput());
+        }
+        display.setCursor(56, 40);
+        if (frameRouter.mode == Mode::Switch) {
+          display.print(F("RST: next"));
+        } else if (frameRouter.mode == Mode::Random) {
+          display.print(F("RST: clear"));
+        } else {
+          display.print(F("RST: restart"));
+        }
       }
       break;
     case 6:
-      display.print(F("Click: settings"));
+      display.drawFastHLine(0, 51, display.width(), PageOled::White);
       break;
     case 7:
-      display.print(F("Hold: global menu"));
+      display.print(F("Click: edit"));
+      display.setCursor(68, 56);
+      display.print(F("Hold: menu"));
       break;
     default:
       break;

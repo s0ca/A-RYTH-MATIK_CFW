@@ -14,7 +14,7 @@ constexpr uint8_t displayData = 0x40;
 constexpr uint8_t dataPerTransfer = 31;  // Wire's 32-byte buffer also holds the control byte.
 constexpr uint32_t standardBus = 100000UL;
 constexpr uint32_t fastBusRate = 400000UL;
-constexpr uint16_t bootHoldMs = 2000;
+constexpr uint16_t bootHoldMs = 1400;
 }
 
 bool PageOled::begin() {
@@ -43,12 +43,8 @@ PageOled::BootScreen PageOled::updateBootScreen(const __FlashStringHelper* firmw
   if (bootPage < PageCount) {
     startPage(bootPage);
     switch (bootPage) {
-      case 2:
-        setCursor(28, 16);
-        print(F("A-RYTH-MATIK"));
-        break;
       case 3:
-        setCursor(22, 24);
+        setCursor((Width - 6 * strlen_P(reinterpret_cast<PGM_P>(firmwareName))) / 2, 24);
         print(firmwareName);
         break;
       case 5:

@@ -16,7 +16,7 @@ Quand `RST` et `CLK` sont détectés ensemble, `RST` s’applique avant la frapp
 
 Avec deux sorties actives et **No repeat** activé, **Random** alterne entre les deux après le premier tirage. Désactive **No repeat** si tu veux que les poids déterminent à eux seuls la fréquence des deux voix.
 
-- **Accueil** · Tourne pour changer de mode et clique pour entrer dans ses réglages. **Last** montre la dernière destination, **Next** la suivante, et **Gap** le dernier intervalle mesuré.
+- **Accueil** · Le mode est affiché en haut et la dernière destination apparaît en grand, de `OUT 1` à `OUT 6`. Un tiret s’affiche si le dernier coup était silencieux ou si aucun coup n’a encore été joué. **Next** indique la prochaine sortie en Groups, Steps et Switch. **Gap** indique le dernier intervalle mesuré en Interval. Tourne pour changer de mode (`Turn: mode`), clique pour ouvrir ses réglages (`Click: edit`) ou maintiens puis relâche pour le menu global (`Hold: menu`).
 - **Réglages** · Tourne pour choisir une ligne. Clique pour modifier sa valeur, puis clique à nouveau pour valider. Maintiens et relâche pour revenir à l’accueil. Les changements s’appliquent en direct. Modifier un groupe ramène la lecture au premier groupe actif.
 - **Menu global** · Depuis l’accueil, maintiens l’encodeur environ 0,6 s, puis relâche. Clique sur **Encoder: Normal** ou **Encoder: Reverse** pour changer le sens. Maintiens et relâche à nouveau pour revenir à l’accueil. Le routage continue pendant la navigation.
 - Les réglages, y compris le sens de l’encodeur, s’appliquent pendant la session. À l’allumage, le module revient aux valeurs de départ et au mode **Groups**.
