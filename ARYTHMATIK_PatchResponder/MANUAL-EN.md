@@ -14,6 +14,8 @@ A rising edge on `CLK` starts a four-step phrase. Each step triggers an external
 
 Triggers are about 5 ms long. During playback, the OLED shows the current step in large type above four markers. A thick outline marks the current step, and filled markers show accepted returns. Press the encoder to clear a fault.
 
+The startup screen stays up for about **1.4 seconds**.
+
 ## First patch
 
 1. Connect `OUT 1` to an AD envelope’s trigger input and its `EOC` output to `RST`. Send an oscillator through a VCA controlled by the envelope.

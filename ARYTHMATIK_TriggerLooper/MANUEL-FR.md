@@ -18,6 +18,8 @@ Le Trigger Looper enregistre et rejoue des triggers sur **six pistes**. Chaque p
 
 Le menu propose aussi **Tempo** (40 à 240 BPM), **Stop** et **Start**. Stop coupe les sorties et ramène la tête de lecture au début. Start joue le pas 1 immédiatement en `INT` ou au prochain front de `CLK` en `EXT`. La LED suit l’horloge active. En `INT`, les signaux sur `CLK` sont ignorés.
 
+L’écran de démarrage reste affiché environ **1,4 s**.
+
 ## Commandes de l’encodeur
 
 | Geste depuis l’écran principal | Action |

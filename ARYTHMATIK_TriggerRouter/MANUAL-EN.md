@@ -21,18 +21,20 @@ With two enabled outputs and **No repeat** on, **Random** alternates between the
 - **Global menu** · From Home, hold the encoder for about 0.6 s and release. Click **Encoder: Normal** or **Encoder: Reverse** to change direction. Hold and release again to return Home. Trigger routing continues while the menu is open.
 - Settings, including encoder direction, last for the current session. At power-up the module restores the defaults and starts in **Groups** mode.
 
+The startup screen stays up for about **1.4 seconds**.
+
 ## First patch
 
 Patch a drum pattern into `CLK` and connect three percussion voices to outputs 1–3. In **Groups**, the default pattern plays two hits on the first voice, one on the second, and three on the third. Send a trigger to `RST` at the start of each bar to restart the pattern. Switch to **Switch** to give each bar to a different voice.
 
 ## Installation
 
-1. Download the Arduino ZIP from the [GitHub release](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases/tag/trigger-router-v0.1.2) and extract it.
+1. Open the [Trigger Router releases](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases?q=trigger-router) and extract **Source code (zip)** from the version you want. The sketch is in `ARYTHMATIK_TriggerRouter/`.
 2. Disconnect Eurorack power before plugging the Nano into USB.
 3. In the Arduino IDE, install **Adafruit GFX Library** and Paul Stoffregen’s **Encoder** through Library Manager. Accept the dependencies for Adafruit GFX.
 4. Open [ARYTHMATIK_TriggerRouter.ino](ARYTHMATIK_TriggerRouter.ino) from the full sketch folder. Select **Arduino Nano**, the USB port, and either **ATmega328P** or **ATmega328P (Old Bootloader)** to match your board, then upload.
 
-The **Trigger-Router-Nano.hex** release asset works with either bootloader. Set your flashing tool to match the board’s bootloader.
+The **.hex** in the release’s **Assets** works with either bootloader. Set your flashing tool to match the board’s bootloader.
 
 ## Pulses
 
@@ -40,4 +42,4 @@ An isolated hit produces a pulse of about 3 ms. Closely spaced hits on the same 
 
 The minimum pulse width depends on the receiving module. For full 3 ms pulses on the same output, allow at least 3.25 ms between rising edges plus a margin.
 
-In **Interval** routes a gap exactly on a threshold to the next output. **Gap** displays the measurement in whole milliseconds.
+In **Interval** mode, a gap exactly on a threshold routes the hit to the next output. **Gap** displays the measurement in whole milliseconds.

@@ -18,6 +18,8 @@ Trigger Looper records and plays triggers on **six tracks**. Patterns A and B ha
 
 The menu also has **Tempo** (40 to 240 BPM), **Stop**, and **Start**. Stop silences the outputs and rewinds the playhead. Start plays step 1 immediately in `INT` or on the next `CLK` edge in `EXT`. The clock LED follows the active source. In `INT`, signals on `CLK` are ignored.
 
+The startup screen stays up for about **1.4 seconds**.
+
 ## Encoder controls
 
 | Gesture from the main screen | Action |

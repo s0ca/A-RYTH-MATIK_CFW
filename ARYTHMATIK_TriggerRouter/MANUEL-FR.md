@@ -21,18 +21,20 @@ Avec deux sorties actives et **No repeat** activé, **Random** alterne entre les
 - **Menu global** · Depuis l’accueil, maintiens l’encodeur environ 0,6 s, puis relâche. Clique sur **Encoder: Normal** ou **Encoder: Reverse** pour changer le sens. Maintiens et relâche à nouveau pour revenir à l’accueil. Le routage continue pendant la navigation.
 - Les réglages, y compris le sens de l’encodeur, s’appliquent pendant la session. À l’allumage, le module revient aux valeurs de départ et au mode **Groups**.
 
+L’écran de démarrage reste affiché environ **1,4 s**.
+
 ## Premier patch
 
 Branche un pattern de batterie sur `CLK` et trois percus sur les sorties 1 à 3. En **Groups**, tu obtiens deux coups sur la première, un sur la deuxième et trois sur la troisième. Branche un trigger de début de mesure sur `RST` pour retrouver ce départ à chaque mesure. Passe en **Switch** pour confier toute la mesure à une voix différente à chaque trigger de début de mesure.
 
 ## Installation
 
-1. Récupère le ZIP Arduino sur la [release GitHub](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases/tag/trigger-router-v0.1.2), puis décompresse-le.
+1. Ouvre les [versions du Trigger Router](https://github.com/s0ca/A-RYTH-MATIK_CFW/releases?q=trigger-router) et décompresse **Source code (zip)** pour la version souhaitée. Le sketch se trouve dans `ARYTHMATIK_TriggerRouter/`.
 2. Débranche l’alimentation Eurorack avant de connecter le Nano en USB.
 3. Dans l’IDE Arduino, installe **Adafruit GFX Library** et **Encoder** de Paul Stoffregen via le gestionnaire de bibliothèques. Accepte les dépendances d’Adafruit GFX.
 4. Ouvre [ARYTHMATIK_TriggerRouter.ino](ARYTHMATIK_TriggerRouter.ino) depuis le dossier complet du sketch. Sélectionne **Arduino Nano**, le port USB et le processeur **ATmega328P** ou **ATmega328P (Old Bootloader)** selon ta carte, puis téléverse.
 
-Le fichier **Trigger-Router-Nano.hex** de la release est prévu pour les deux bootloaders. L’outil de flash doit être réglé sur celui de ta carte.
+Le **.hex** dans les **Assets** de la release est prévu pour les deux bootloaders. L’outil de flash doit être réglé sur celui de ta carte.
 
 ## Impulsions
 

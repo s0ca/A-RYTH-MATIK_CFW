@@ -14,6 +14,8 @@ Un front montant sur `CLK` lance une phrase de quatre pas. À chaque pas, le fir
 
 Les triggers durent environ 5 ms. Pendant la phrase, l’OLED affiche le pas en grand au-dessus de quatre repères. Le contour épais signale le pas en cours et les repères pleins indiquent les retours validés. Le clic de l’encodeur acquitte les défauts.
 
+L’écran de démarrage reste affiché environ **1,4 s**.
+
 ## Premier essai
 
 1. Branche `OUT 1` sur l’entrée trigger d’une enveloppe AD, puis sa sortie `EOC` sur `RST`. L’enveloppe ouvre un VCA traversé par un oscillateur.
