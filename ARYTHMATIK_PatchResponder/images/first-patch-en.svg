@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="317" viewBox="0 0 720 317" role="img" aria-labelledby="title description">
+  <title id="title">Patch Responder · First patch</title>
+  <desc id="description">Start trigger → Patch Responder · CLK (TRIGGER). Patch Responder · OUT 1 → AD envelope · TRIG input (TRIGGER). AD envelope · EOC output → Patch Responder · RST (RETURN). AD envelope · ENV output → VCA · CV input (CV). Oscillator · audio out → VCA · audio in (AUDIO). VCA · audio out → Mixer · audio in (AUDIO)</desc>
+  <rect x="0" y="0" width="720" height="317" rx="7" fill="#f4f7fb" stroke="#d2dbe7"/>
+  <text x="24" y="31" fill="#19283c" font-family="system-ui, sans-serif" font-size="19" font-weight="bold" text-anchor="start">Patch Responder · First patch</text>
+  <rect x="24" y="44" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <rect x="450" y="44" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <text x="36" y="66" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Start trigger</text>
+  <text x="462" y="66" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Patch Responder · CLK</text>
+  <text x="354" y="57" fill="#176887" font-family="system-ui, sans-serif" font-size="10" font-weight="bold" text-anchor="middle">TRIGGER</text>
+  <path d="M279 66H441 M434 62L441 66L434 70" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="24" y="85" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <rect x="450" y="85" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <text x="36" y="107" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Patch Responder · OUT 1</text>
+  <text x="462" y="107" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">AD envelope · TRIG input</text>
+  <text x="354" y="98" fill="#176887" font-family="system-ui, sans-serif" font-size="10" font-weight="bold" text-anchor="middle">TRIGGER</text>
+  <path d="M279 107H441 M434 103L441 107L434 111" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="24" y="126" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <rect x="450" y="126" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <text x="36" y="148" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">AD envelope · EOC output</text>
+  <text x="462" y="148" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Patch Responder · RST</text>
+  <text x="354" y="139" fill="#176887" font-family="system-ui, sans-serif" font-size="10" font-weight="bold" text-anchor="middle">RETURN</text>
+  <path d="M279 148H441 M434 144L441 148L434 152" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="24" y="167" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <rect x="450" y="167" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <text x="36" y="189" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">AD envelope · ENV output</text>
+  <text x="462" y="189" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">VCA · CV input</text>
+  <text x="354" y="180" fill="#65438c" font-family="system-ui, sans-serif" font-size="10" font-weight="bold" text-anchor="middle">CV</text>
+  <path d="M279 189H441 M434 185L441 189L434 193" fill="none" stroke="#65438c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="24" y="208" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <rect x="450" y="208" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <text x="36" y="230" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Oscillator · audio out</text>
+  <text x="462" y="230" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">VCA · audio in</text>
+  <text x="354" y="221" fill="#346a3a" font-family="system-ui, sans-serif" font-size="10" font-weight="bold" text-anchor="middle">AUDIO</text>
+  <path d="M279 230H441 M434 226L441 230L434 234" fill="none" stroke="#346a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="24" y="249" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <rect x="450" y="249" width="246" height="34" rx="7" fill="#fff" stroke="#c4d2e1"/>
+  <text x="36" y="271" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">VCA · audio out</text>
+  <text x="462" y="271" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Mixer · audio in</text>
+  <text x="354" y="262" fill="#346a3a" font-family="system-ui, sans-serif" font-size="10" font-weight="bold" text-anchor="middle">AUDIO</text>
+  <path d="M279 271H441 M434 267L441 271L434 275" fill="none" stroke="#346a3a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

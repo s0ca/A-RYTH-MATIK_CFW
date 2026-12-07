@@ -4,7 +4,13 @@
 
 Trigger Looper records and plays triggers on **six tracks**. Patterns A and B have independent lengths of 1–32 steps. Both default to 16 steps, one bar in 4/4 at four steps per beat.
 
+The startup screen stays up for about **1.4 seconds**.
+
+![Trigger Looper startup screen with the s0ca signature.](images/oled-startup.png)
+
 ## First patch
+
+![First patch wiring diagram](images/first-patch-en.svg)
 
 | Jack | Connection |
 |---|---|
@@ -18,9 +24,9 @@ Trigger Looper records and plays triggers on **six tracks**. Patterns A and B ha
 
 The menu also has **Tempo** (40 to 240 BPM), **Stop**, and **Start**. Stop silences the outputs and rewinds the playhead. Start plays step 1 immediately in `INT` or on the next `CLK` edge in `EXT`. The clock LED follows the active source. In `INT`, signals on `CLK` are ignored.
 
-The startup screen stays up for about **1.4 seconds**.
-
 ## Encoder controls
+
+![Pattern A playing at step 5 of 16 with the internal clock set to 120 BPM.](images/oled-home.png)
 
 | Gesture from the main screen | Action |
 |---|---|
@@ -55,12 +61,16 @@ The looper quantizes a hit to the current or next step according to which half o
 
 ## Place steps and ratchets
 
+![Pattern A step editor with step 5 of track 1 outlined and x3 in the top right.](images/oled-steps.png)
+
 1. Select a track, open the menu, and click **Edit track N**.
 2. Turn to move the outline across the pattern. The screen shows steps 1–16 and 17–32 on separate pages. It follows the cursor in the editor and the playhead during playback. Click to toggle the outlined step. A filled cell is active.
 3. On a step, hold and turn the encoder to open its ratchet menu. Turn to select **Hits** (1 to 16), **Spread** (25, 50, 75, or 100% of the step), or **Curve** (**Even** or **Accelerating**). Click to enter `EDIT`, turn to change the value, then click to confirm. Select **Back** to return to the grid.
 4. Hold for about one second and release to exit and save. You can edit with the clock stopped or with nothing patched to `CLK` or `RST`.
 
 A shorter spread puts the hits closer together. With the accelerating curve, the intervals get shorter as the roll progresses. Two hits have only one interval, so both curves sound the same. In `EXT`, ratchets use the last measured step duration. The first clock edge plays a single hit. An early clock edge cuts the current roll short. If the spread does not allow at least 0.75 ms between all hits, the looper plays fewer of them.
+
+![Ratchet menu for step 5 of track 1, with Hits set to 3, Spread to 50%, and Curve to Even.](images/oled-ratchets.png)
 
 ## Live performance
 
@@ -71,6 +81,8 @@ Hold the encoder and turn counterclockwise to open `MUTE`. Turn to select a trac
 Hold for about one second and release to return to the main grid. Mutes follow the outputs across A, B, and fills. They stay active after you leave the mute screen and reset at power-up.
 
 ### A/B patterns and fills
+
+![PATTERNS A/B menu with A set to 16 steps and B set to 12 steps.](images/oled-patterns.png)
 
 - **Set the length.** In **Patterns A/B**, click **Length A** or **Length B** to choose which pattern to edit while playback continues. Turn to choose 1–32 steps, then click to save. The change takes effect the next time that pattern reaches step 1. Shortening a pattern hides later steps. Extending it restores them.
 - **Switch patterns.** In **Patterns A/B**, click **Play A** or **Play B**. The switch happens at the next step 1 of the entire loop. It takes effect immediately while stopped or before the first clock edge.

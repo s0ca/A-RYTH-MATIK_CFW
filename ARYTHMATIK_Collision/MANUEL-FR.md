@@ -6,6 +6,8 @@ Collision transforme deux horloges ou séquences de triggers en événements ryt
 
 ## Premier patch
 
+![Schéma de câblage du premier patch](images/first-patch-fr.svg)
+
 1. Branche deux horloges indépendantes, à **120 BPM sur `CLK`** et **121 BPM sur `RST`**, avec un trigger par noire. Lance-les ensemble.
 2. Laisse la fenêtre de rencontre à **20 ms**.
 3. Relie les six sorties à des entrées trigger, par exemple selon le tableau.
@@ -23,9 +25,15 @@ Quand les deux horloges se rapprochent, le kick et le rimshot cèdent la place �
 
 ## Encodeur et écran
 
+![Écran d’accueil de Collision, fenêtre de 20 ms et cases 1, 4 et 6 en surbrillance.](images/oled-home.png)
+
+*Exemple de rencontre avec `CLK` en premier. Les sorties 1, 4 et 6 ont déclenché.*
+
 - **Tourne** pour régler la fenêtre de **2 à 50 ms** par pas de **1 ms**. Elle revient à **20 ms** à l’allumage. Une fenêtre déjà ouverte garde la durée en vigueur à l’arrivée de son premier front.
 - **Clique** pour ouvrir les diagnostics, puis clique de nouveau pour revenir à l’accueil. Les six cases de l’accueil s’inversent brièvement quand leurs sorties déclenchent.
 - Le logo signé `s0ca` s’affiche environ **1,4 s** au démarrage. Les entrées restent actives pendant cet écran.
+
+![Écran de démarrage de Collision avec le motif de la façade et la signature s0ca.](images/oled-startup.png)
 
 ## Quand les sorties partent
 
@@ -34,6 +42,8 @@ Le premier front ouvre la fenêtre. Un front de l’autre entrée peut le rejoin
 Les sorties sont déclenchées à la fin de la fenêtre. Avec **20 ms**, un `CLK` à 0 ms suivi d’un `RST` à 7 ms déclenche **1, 4 et 6 à 20 ms**. Deux fronts de même horodatage déclenchent uniquement **1 et 6**.
 
 ## Diagnostics
+
+![Écran DIAGNOSTIC avec l’indicateur LIVE, les trois compteurs à 0 et FILE MAX à 2.](images/oled-diagnostics.png)
 
 - **6 SKIP** et **1-5 SKIP** comptent les impulsions sautées. Chaque jack émet une impulsion de **2 ms** suivie d’au moins **1 ms** à l’état bas. Si deux événements sont dus à moins de **3 ms** d’intervalle sur le même jack, le second pulse est sauté. Les autres jacks restent indépendants.
 - **OVF** compte les débordements. Collision annule les événements en attente, laisse se terminer les impulsions déjà parties et affiche **WAIT**. Le traitement reprend au premier front après une fenêtre complète sans frappe sur les deux entrées. Chaque nouveau front pendant l’attente relance ce délai.

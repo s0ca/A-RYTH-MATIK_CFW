@@ -4,6 +4,10 @@
 
 Un front montant sur `CLK` lance une phrase de quatre pas. À chaque pas, le firmware déclenche un module externe et attend un front montant sur `RST` avant de poursuivre. Le quatrième retour déclenche la sortie de fin.
 
+L’écran de démarrage reste affiché environ **1,4 s**.
+
+![Écran de démarrage de Patch Responder, signé s0ca.](images/oled-startup.png)
+
 | Prise | Fonction |
 |---|---|
 | `CLK` | Départ de phrase. Les fronts reçus pendant la phrase ou pendant un défaut sont ignorés. |
@@ -14,18 +18,24 @@ Un front montant sur `CLK` lance une phrase de quatre pas. À chaque pas, le fir
 
 Les triggers durent environ 5 ms. Pendant la phrase, l’OLED affiche le pas en grand au-dessus de quatre repères. Le contour épais signale le pas en cours et les repères pleins indiquent les retours validés. Le clic de l’encodeur acquitte les défauts.
 
-L’écran de démarrage reste affiché environ **1,4 s**.
-
 ## Premier essai
+
+![Schéma de câblage du premier patch](images/first-patch-fr.svg)
+
+![Écran READY. Le module attend un front sur CLK.](images/oled-ready.png)
 
 1. Branche `OUT 1` sur l’entrée trigger d’une enveloppe AD, puis sa sortie `EOC` sur `RST`. L’enveloppe ouvre un VCA traversé par un oscillateur.
 2. Envoie une impulsion sur `CLK`. Vérifie que tu entends quatre frappes et que les LED des sorties 2 à 5 s’allument dans l’ordre. La LED de la sortie 6 s’allume au dernier retour. Change le decay pour vérifier que l’espacement suit le cycle de l’enveloppe.
 3. Retire le câble de retour et relance. Après 2 s, l’écran affiche `NO RETURN` et la sortie 6 ne déclenche pas. Rebranche le retour, clique sur l’encodeur, puis renvoie un front sur `CLK` pour repartir du pas 1.
 4. Avec une source de test, envoie deux fronts de retour espacés de 5 ms à la place de l’EOC. Vérifie que la paire ne valide qu’un pas.
 
+![Écran 3/4, avec les deux premiers retours validés et le troisième attendu sur RST.](images/oled-step.png)
+
 Après chaque retour accepté, le firmware ignore les fronts sur `RST` pendant 10 ms et attend que l’entrée redevienne basse avant d’émettre la demande suivante. Après le quatrième retour, la même garde précède le réarmement de `CLK`. Un doublon reçu après l’émission de la demande suivante peut être pris pour son retour.
 
 Si `RST` est déjà haut au départ, le premier trigger attend que l’entrée retombe. Si elle reste haute 2 s au départ ou après un retour accepté, l’écran affiche `RST HIGH`. Pour réarmer après un défaut, clique sur l’encodeur (`Press to rearm`). Si l’entrée est encore haute, l’écran affiche `Waiting for RST low` jusqu’à ce qu’elle retombe. Le prochain front sur `CLK` lance le pas 1.
+
+![Écran NO RETURN au pas 3. Le clic de l’encodeur permet de réarmer.](images/oled-no-return.png)
 
 ## Compiler et téléverser
 

@@ -6,6 +6,8 @@ Collision turns two clocks or trigger patterns into rhythmic events. Patch one s
 
 ## First patch
 
+![First patch wiring diagram](images/first-patch-en.svg)
+
 1. Patch two independent clocks, **120 BPM into `CLK`** and **121 BPM into `RST`**, at one trigger per quarter note. Start them together.
 2. Leave the meeting window at **20 ms**.
 3. Patch all six outputs to trigger inputs, using the table as a starting point.
@@ -23,9 +25,15 @@ As the two clocks draw closer, the kick and rimshot give way to the cymbal. The 
 
 ## Encoder and display
 
+![Collision home screen showing a 20 ms window and highlighted tiles 1, 4, and 6.](images/oled-home.png)
+
+*Example of a meeting with `CLK` first. Outputs 1, 4, and 6 have fired.*
+
 - **Turn** to set the window from **2 to 50 ms** in **1 ms** steps. It returns to **20 ms** at power-up. An open window keeps the setting in effect when its first edge arrived.
 - **Press** to open diagnostics. Press again to return home. The six tiles on the home screen briefly invert when their outputs fire.
 - The `s0ca` splash screen stays up for about **1.4 seconds** at power-up. The inputs are active during this screen.
+
+![Collision startup screen with the faceplate motif and s0ca signature.](images/oled-startup.png)
 
 ## Output timing
 
@@ -34,6 +42,8 @@ The first edge opens the window. An edge from the other input can join it up to 
 Outputs fire at the end of the window. With **20 ms** set, a `CLK` edge at 0 ms followed by `RST` at 7 ms fires **1, 4 and 6 at 20 ms**. Two edges with the same timestamp fire **1 and 6** only.
 
 ## Diagnostics
+
+![DIAGNOSTIC screen showing LIVE, all three counters at 0, and FILE MAX at 2.](images/oled-diagnostics.png)
 
 - **6 SKIP** and **1-5 SKIP** count skipped pulses. Each jack goes high for **2 ms**, then stays low for at least **1 ms**. If two events are due less than **3 ms** apart on the same jack, the second pulse is skipped. Other jacks operate independently.
 - **OVF** counts overflows. Collision clears pending events, lets pulses already in progress finish and shows **WAIT**. Processing resumes on the first edge after a full window with no hits on either input. Each new edge during the wait restarts the silence interval.

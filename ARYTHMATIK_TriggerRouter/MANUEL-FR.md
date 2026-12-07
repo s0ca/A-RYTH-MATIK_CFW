@@ -4,6 +4,10 @@
 
 Le Trigger Router répartit une séquence de triggers entre les six sorties de l’A‑RYTH‑MATIK. Branche la séquence sur `CLK` et les sorties sur des voix, enveloppes ou autres entrées trigger. Chaque front montant sur `CLK` est traité comme une frappe.
 
+L’écran de démarrage reste affiché environ **1,4 s**.
+
+![Écran de démarrage du Trigger Router, signé s0ca.](images/oled-startup.png)
+
 | Mode | Répartition | Action de `RST` sur front montant |
 |---|---|---|
 | **Groups** | Chaque sortie reçoit de 0 à 16 coups consécutifs avant de passer à la suivante. Zéro saute la sortie. Les valeurs de départ jouent `1, 1, 2, 3, 3, 3` en boucle. | Repartir du premier groupe actif. |
@@ -16,14 +20,26 @@ Quand `RST` et `CLK` sont détectés ensemble, `RST` s’applique avant la frapp
 
 Avec deux sorties actives et **No repeat** activé, **Random** alterne entre les deux après le premier tirage. Désactive **No repeat** si tu veux que les poids déterminent à eux seuls la fréquence des deux voix.
 
+## Écran et encodeur
+
+![Accueil en mode Groups. La dernière frappe est sortie sur OUT 1 et la suivante ira sur OUT 2.](images/oled-home.png)
+
 - **Accueil** · Le mode est affiché en haut et la dernière destination apparaît en grand, de `OUT 1` à `OUT 6`. Un tiret s’affiche si le dernier coup était silencieux ou si aucun coup n’a encore été joué. **Next** indique la prochaine sortie en Groups, Steps et Switch. **Gap** indique le dernier intervalle mesuré en Interval. Tourne pour changer de mode (`Turn: mode`), clique pour ouvrir ses réglages (`Click: edit`) ou maintiens puis relâche pour le menu global (`Hold: menu`).
 - **Réglages** · Tourne pour choisir une ligne. Clique pour modifier sa valeur, puis clique à nouveau pour valider. Maintiens et relâche pour revenir à l’accueil. Les changements s’appliquent en direct. Modifier un groupe ramène la lecture au premier groupe actif.
 - **Menu global** · Depuis l’accueil, maintiens l’encodeur environ 0,6 s, puis relâche. Clique sur **Encoder: Normal** ou **Encoder: Reverse** pour changer le sens. Maintiens et relâche à nouveau pour revenir à l’accueil. Le routage continue pendant la navigation.
 - Les réglages, y compris le sens de l’encodeur, s’appliquent pendant la session. À l’allumage, le module revient aux valeurs de départ et au mode **Groups**.
 
-L’écran de démarrage reste affiché environ **1,4 s**.
+**Réglages de Groups**
+
+![GROUPS SETTINGS, avec l’astérisque d’édition sur OUT 1, réglée sur deux frappes.](images/oled-settings.png)
+
+**Menu global**
+
+![GLOBAL MENU, avec le sens de l’encodeur réglé sur Normal.](images/oled-menu.png)
 
 ## Premier patch
+
+![Schéma de câblage du premier patch](images/first-patch-fr.svg)
 
 Branche un pattern de batterie sur `CLK` et trois percus sur les sorties 1 à 3. En **Groups**, tu obtiens deux coups sur la première, un sur la deuxième et trois sur la troisième. Branche un trigger de début de mesure sur `RST` pour retrouver ce départ à chaque mesure. Passe en **Switch** pour confier toute la mesure à une voix différente à chaque trigger de début de mesure.
 

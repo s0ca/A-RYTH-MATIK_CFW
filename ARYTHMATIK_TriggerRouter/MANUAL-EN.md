@@ -4,6 +4,10 @@
 
 Trigger Router distributes incoming hits across the six A‑RYTH‑MATIK outputs. Patch your trigger sequence into `CLK` and the outputs into voices, envelopes, or other trigger inputs. Each rising `CLK` edge is processed as one hit.
 
+The startup screen stays up for about **1.4 seconds**.
+
+![Trigger Router startup screen with the s0ca signature.](images/oled-startup.png)
+
 | Mode | Routing | Rising edge on `RST` |
 |---|---|---|
 | **Groups** | Each output plays 0–16 consecutive hits before passing to the next output. Zero skips the output. The default loop plays `1, 1, 2, 3, 3, 3`. | Return to the first enabled group. |
@@ -16,14 +20,26 @@ When `RST` and `CLK` are detected together, `RST` takes effect before the hit.
 
 With two enabled outputs and **No repeat** on, **Random** alternates between them after the first draw. Turn **No repeat** off to let the weights alone govern how often each voice plays.
 
+## Display and encoder
+
+![Home screen in Groups mode. The last hit went to OUT 1 and the next will go to OUT 2.](images/oled-home.png)
+
 - **Home** · The mode is at the top and the last destination appears in large type as `OUT 1` through `OUT 6`. A dash means no output fired on the last hit or no hit has played yet. **Next** shows the upcoming destination in Groups, Steps and Switch. **Gap** shows the latest interval in Interval mode. `Turn: mode` changes the mode, `Click: edit` opens that mode’s settings, and `Hold: menu` opens the global menu on release.
 - **Settings** · Turn to select a row. Click to edit its value and click again to finish. Hold and release to go back home. Changes take effect while playing. Changing a group restarts playback at the first enabled group.
 - **Global menu** · From Home, hold the encoder for about 0.6 s and release. Click **Encoder: Normal** or **Encoder: Reverse** to change direction. Hold and release again to return Home. Trigger routing continues while the menu is open.
 - Settings, including encoder direction, last for the current session. At power-up the module restores the defaults and starts in **Groups** mode.
 
-The startup screen stays up for about **1.4 seconds**.
+**Groups settings**
+
+![GROUPS SETTINGS with an editing asterisk on OUT 1, which is set to two hits.](images/oled-settings.png)
+
+**Global menu**
+
+![GLOBAL MENU with the encoder direction set to Normal.](images/oled-menu.png)
 
 ## First patch
+
+![First patch wiring diagram](images/first-patch-en.svg)
 
 Patch a drum pattern into `CLK` and connect three percussion voices to outputs 1–3. In **Groups**, the default pattern plays two hits on the first voice, one on the second, and three on the third. Send a trigger to `RST` at the start of each bar to restart the pattern. Switch to **Switch** to give each bar to a different voice.
 

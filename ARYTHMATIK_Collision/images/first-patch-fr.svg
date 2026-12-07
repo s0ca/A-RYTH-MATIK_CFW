@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="319" viewBox="0 0 720 319" role="img" aria-labelledby="title description">
+  <title id="title">Collision · Premier patch</title>
+  <desc id="description">Horloge · 120 BPM → CLK; Horloge · 121 BPM → RST. OUT 1 → Cymbale courte; OUT 2 → Kick; OUT 3 → Rimshot; OUT 4 → Tom aigu (gauche); OUT 5 → Tom grave (droite); OUT 6 → Charley fermé. Un trigger par noire. Fenêtre de rencontre de 20 ms.</desc>
+  <rect x="0" y="0" width="720" height="319" rx="7" fill="#f4f7fb" stroke="#d2dbe7"/>
+  <text x="24" y="31" fill="#19283c" font-family="system-ui, sans-serif" font-size="19" font-weight="bold" text-anchor="start">Collision · Premier patch</text>
+  <text x="24" y="62" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="start">Sources de triggers</text>
+  <text x="478" y="62" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="start">Entrées trigger des voix</text>
+  <rect x="248" y="48" width="202" height="229" rx="7" fill="#fff" stroke="#9dafc4"/>
+  <text x="349" y="75" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="bold" text-anchor="middle">A-RYTH-MATIK</text>
+  <text x="24" y="115" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Horloge · 120 BPM</text>
+  <path d="M208 110H242 M235 106L242 110L235 114" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="261" y="115" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="start">CLK</text>
+  <text x="24" y="144" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Horloge · 121 BPM</text>
+  <path d="M208 139H242 M235 135L242 139L235 143" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="261" y="144" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="start">RST</text>
+  <text x="437" y="115" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="end">OUT 1</text>
+  <path d="M456 110H474 M467 106L474 110L467 114" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="488" y="115" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Cymbale courte</text>
+  <text x="437" y="144" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="end">OUT 2</text>
+  <path d="M456 139H474 M467 135L474 139L467 143" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="488" y="144" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Kick</text>
+  <text x="437" y="173" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="end">OUT 3</text>
+  <path d="M456 168H474 M467 164L474 168L467 172" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="488" y="173" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Rimshot</text>
+  <text x="437" y="202" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="end">OUT 4</text>
+  <path d="M456 197H474 M467 193L474 197L467 201" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="488" y="202" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Tom aigu (gauche)</text>
+  <text x="437" y="231" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="end">OUT 5</text>
+  <path d="M456 226H474 M467 222L474 226L467 230" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="488" y="231" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Tom grave (droite)</text>
+  <text x="437" y="260" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="end">OUT 6</text>
+  <path d="M456 255H474 M467 251L474 255L467 259" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="488" y="260" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Charley fermé</text>
+  <text x="24" y="297" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="normal" text-anchor="start">Un trigger par noire. Fenêtre de rencontre de 20 ms.</text>
+</svg>

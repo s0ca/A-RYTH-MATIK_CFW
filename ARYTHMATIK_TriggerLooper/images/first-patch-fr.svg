@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="174" viewBox="0 0 720 174" role="img" aria-labelledby="title description">
+  <title id="title">Trigger Looper · Premier patch</title>
+  <desc id="description">Horloge externe → CLK. OUT 1 → Kick. En mode INT, laisse CLK libre. Joue la prise à l’encodeur.</desc>
+  <rect x="0" y="0" width="720" height="174" rx="7" fill="#f4f7fb" stroke="#d2dbe7"/>
+  <text x="24" y="31" fill="#19283c" font-family="system-ui, sans-serif" font-size="19" font-weight="bold" text-anchor="start">Trigger Looper · Premier patch</text>
+  <text x="24" y="62" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="start">Sources de triggers</text>
+  <text x="478" y="62" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="start">Entrées trigger des voix</text>
+  <rect x="248" y="48" width="202" height="84" rx="7" fill="#fff" stroke="#9dafc4"/>
+  <text x="349" y="75" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="bold" text-anchor="middle">A-RYTH-MATIK</text>
+  <text x="24" y="115" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Horloge externe</text>
+  <path d="M208 110H242 M235 106L242 110L235 114" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="261" y="115" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="start">CLK</text>
+  <text x="437" y="115" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="bold" text-anchor="end">OUT 1</text>
+  <path d="M456 110H474 M467 106L474 110L467 114" fill="none" stroke="#176887" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="488" y="115" fill="#19283c" font-family="system-ui, sans-serif" font-size="15" font-weight="normal" text-anchor="start">Kick</text>
+  <text x="24" y="152" fill="#19283c" font-family="system-ui, sans-serif" font-size="14" font-weight="normal" text-anchor="start">En mode INT, laisse CLK libre. Joue la prise à l’encodeur.</text>
+</svg>

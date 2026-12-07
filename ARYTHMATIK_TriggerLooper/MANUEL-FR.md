@@ -4,7 +4,13 @@
 
 Le Trigger Looper enregistre et rejoue des triggers sur **six pistes**. Chaque pattern A ou B a sa propre longueur, de 1 à 32 pas. Les deux commencent à 16 pas, soit une mesure en 4/4 à quatre pas par temps.
 
+L’écran de démarrage reste affiché environ **1,4 s**.
+
+![Écran de démarrage du Trigger Looper, signé s0ca.](images/oled-startup.png)
+
 ## Premier patch
+
+![Schéma de câblage du premier patch](images/first-patch-fr.svg)
 
 | Prise | Connexion |
 |---|---|
@@ -18,9 +24,9 @@ Le Trigger Looper enregistre et rejoue des triggers sur **six pistes**. Chaque p
 
 Le menu propose aussi **Tempo** (40 à 240 BPM), **Stop** et **Start**. Stop coupe les sorties et ramène la tête de lecture au début. Start joue le pas 1 immédiatement en `INT` ou au prochain front de `CLK` en `EXT`. La LED suit l’horloge active. En `INT`, les signaux sur `CLK` sont ignorés.
 
-L’écran de démarrage reste affiché environ **1,4 s**.
-
 ## Commandes de l’encodeur
+
+![Pattern A en lecture au pas 5 sur 16, avec l’horloge interne à 120 BPM.](images/oled-home.png)
 
 | Geste depuis l’écran principal | Action |
 |---|---|
@@ -55,12 +61,16 @@ Le looper quantifie une frappe vers le pas courant ou le suivant, selon la moiti
 
 ## Placer des pas et des ratchets
 
+![Grille d’édition du pattern A, avec le pas 5 de la piste 1 encadré et x3 en haut à droite.](images/oled-steps.png)
+
 1. Sélectionne une piste, ouvre le menu et clique sur **Edit track N**.
 2. Tourne pour déplacer le cadre sur les pas du pattern. L’écran affiche les pas 1 à 16 et 17 à 32 sur deux pages. Il suit le curseur en édition et la tête de lecture en jeu. Clique pour activer ou désactiver la case sélectionnée. Une case pleine est active.
 3. Sur un pas, maintiens l’encodeur enfoncé et tourne pour ouvrir le menu ratchet. Tourne pour choisir **Hits** (1 à 16 coups), **Spread** (25, 50, 75 ou 100 % du pas) ou **Curve** (**Even** ou **Accelerating**). Clique pour modifier la ligne sélectionnée. L’écran affiche `EDIT`. Tourne pour régler la valeur, puis clique pour valider. Choisis **Back** pour revenir à la grille.
 4. Maintiens environ une seconde, puis relâche pour quitter et sauvegarder. Tu peux éditer avec l’horloge arrêtée ou sans câble sur `CLK` et `RST`.
 
 Un étalement plus court rapproche les coups. En courbe accélérée, les intervalles raccourcissent pendant le roulement. Avec deux coups, il n’y a qu’un intervalle et les deux courbes donnent le même résultat. En `EXT`, un ratchet utilise la dernière durée de pas mesurée. Après le premier front, le pas joue un seul coup. Un front anticipé coupe le roulement en cours. Si l’étalement ne laisse pas au moins 0,75 ms entre tous les coups, le looper réduit le nombre joué.
+
+![Menu ratchet du pas 5 de la piste 1, avec Hits à 3, Spread à 50 % et Curve sur Even.](images/oled-ratchets.png)
 
 ## Jouer en live
 
@@ -71,6 +81,8 @@ Maintiens l’encodeur et tourne à gauche pour ouvrir `MUTE`. Tourne pour séle
 Maintiens environ une seconde et relâche pour revenir à la grille principale. Les mutes suivent les sorties dans A, B et les fills. Ils restent actifs en quittant l’écran et repartent à zéro à l’allumage.
 
 ### Patterns A/B et fills
+
+![Menu PATTERNS A/B, avec A réglé sur 16 pas et B sur 12 pas.](images/oled-patterns.png)
 
 - **Régler la longueur.** Dans **Patterns A/B**, clique sur **Length A** ou **Length B** pour choisir le pattern à modifier pendant que la lecture continue. Tourne pour choisir 1 à 32 pas, puis clique pour sauvegarder. La nouvelle longueur prend effet au prochain pas 1 de ce pattern. Raccourcir la boucle masque les pas suivants. Ils redeviennent accessibles si tu rallonges la boucle.
 - **Changer de pattern.** Dans **Patterns A/B**, clique sur **Play A** ou **Play B**. Le changement se fait au prochain pas 1 de la boucle entière. Avec le transport arrêté ou avant le premier front, il prend effet tout de suite.

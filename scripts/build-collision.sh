@@ -23,5 +23,6 @@ zip -q "$package/$archive" \
   LICENSE \
   "$sketch/$sketch.ino" "$sketch/Collision.h" "$sketch/tests/timing.cpp" \
   "$sketch/README.md" "$sketch/MANUAL-EN.md" "$sketch/MANUEL-FR.md" \
+  "$sketch"/images/oled-*.png "$sketch"/images/first-patch-*.svg \
   scripts/build-collision.sh .github/workflows/collision.yml
 mv "$package/$archive" "$output/"
