@@ -29,7 +29,7 @@ Le menu propose aussi **Tempo** (40 à 240 BPM), **Stop** et **Start**. Stop cou
 | Maintenir et tourner à gauche, puis relâcher | Ouvrir `MUTE`. |
 | Maintenir et tourner à droite, puis relâcher | Ouvrir le menu. |
 
-Le bas de l’écran affiche `<Mute` et `Menu>` de part et d’autre de `Hold+turn` quand ces raccourcis sont disponibles. Deux petits traits au-dessus et en dessous de la grille indiquent le pas courant.
+Le bas de l’écran affiche `L:Mute` et `R:Menu` de part et d’autre de `Hold+Turn`. Maintiens l’encodeur et tourne à gauche pour ouvrir Mute ou à droite pour ouvrir le menu. Deux petits traits au-dessus et en dessous de la grille indiquent le pas courant.
 
 Si l’encodeur tourne à l’envers, maintiens-le enfoncé et tourne d’un cran à gauche pour atteindre le menu. Clique sur **Encoder Normal** ou **Encoder Reverse** pour basculer le sens. Le réglage prend effet immédiatement et est conservé en EEPROM au rallumage.
 
@@ -55,7 +55,7 @@ Le looper quantifie une frappe vers le pas courant ou le suivant, selon la moiti
 
 1. Sélectionne une piste, ouvre le menu et clique sur **Edit track N**.
 2. Tourne pour déplacer le cadre sur les pas du pattern. L’écran affiche les pas 1 à 16 et 17 à 32 sur deux pages. Il suit le curseur en édition et la tête de lecture en jeu. Clique pour activer ou désactiver la case sélectionnée. Une case pleine est active.
-3. Sur un pas, maintiens l’encodeur enfoncé et tourne pour ouvrir ses réglages de ratchet. Tourne pour choisir **Hits** (1 à 16 coups). Clique pour passer à l’**Spread** (25, 50, 75 ou 100 % du pas), puis à la **courbe** (**Even** pour une courbe régulière, **Accelerating** pour une courbe accélérée). Clique encore pour revenir à la grille.
+3. Sur un pas, maintiens l’encodeur enfoncé et tourne pour ouvrir le menu ratchet. Tourne pour choisir **Hits** (1 à 16 coups), **Spread** (25, 50, 75 ou 100 % du pas) ou **Curve** (**Even** ou **Accelerating**). Clique pour modifier la ligne sélectionnée. L’écran affiche `EDIT`. Tourne pour régler la valeur, puis clique pour valider. Choisis **Back** pour revenir à la grille.
 4. Maintiens environ une seconde, puis relâche pour quitter et sauvegarder. Tu peux éditer avec l’horloge arrêtée ou sans câble sur `CLK` et `RST`.
 
 Un étalement plus court rapproche les coups. En courbe accélérée, les intervalles raccourcissent pendant le roulement. Avec deux coups, il n’y a qu’un intervalle et les deux courbes donnent le même résultat. En `EXT`, un ratchet utilise la dernière durée de pas mesurée. Après le premier front, le pas joue un seul coup. Un front anticipé coupe le roulement en cours. Si l’étalement ne laisse pas au moins 0,75 ms entre tous les coups, le looper réduit le nombre joué.

@@ -16,7 +16,7 @@ Six trigger tracks, one per output. Each pattern has 1–32 steps and defaults t
 
 - **Clock and transport.** The module boots into pattern A with external clock selected. Patch an external clock to `CLK`, or hold the encoder and turn it one detent clockwise to open the menu. Select **Source** to switch to `INT` at 120 BPM. Use **Tempo** to set 40–240 BPM and **Start** to restart from step 1.
 - **Record.** Select a track and click to arm a one-loop take. Hold for about one second and release to arm continuous overdub. Recording begins at the next step 1. Tap the encoder or send triggers to `RST`. Hold for another second and release to end and save an overdub. **Undo overdub** removes the steps added in the last overdub.
-- **Edit steps and ratchets.** Choose **Edit track N** in the menu. Turn to select a step and click to toggle it. Hold and turn on a step to edit **Hits** (1–16), **Spread** (25–100%), and the curve (**Even** or **Accelerating**). Hold for about one second and release to leave the editor and save.
+- **Edit steps and ratchets.** Choose **Edit track N** in the menu. Turn to select a step and click to toggle it. Hold and turn to open the ratchet menu. Turn to select **Hits**, **Spread**, or **Curve**, click to edit, turn to adjust, then click to confirm. Select **Back** to return to the grid. Hold for about one second and release to leave the editor and save.
 - **Live mutes.** From playback, hold the encoder and turn it one detent counterclockwise. Turn to choose a track and click to mute or unmute it. Hold for about one second and release to return to the main screen. Mutes follow the outputs across patterns and fills.
 - **Patterns and fills.** In **Patterns A/B**, select **Length A** or **Length B** to set that pattern's length without switching playback. The grid shows up to 16 steps per page. Pattern switches and fills start at the next loop boundary. Use **Fill tracks** to choose which tracks borrow steps and ratchets from the alternate pattern. Partial fills require equal lengths. Both patterns and their lengths are saved separately to EEPROM. Earlier saves are imported at 16 steps. Use **Encoder Normal** / **Encoder Reverse** to save the encoder direction.
 
@@ -113,9 +113,9 @@ Tu peux éditer avec l’horloge arrêtée ou sans rien brancher sur `CLK` ni `R
 ### Programmer des ratchets
 
 1. Dans l’éditeur, place le cadre sur le pas voulu. Maintiens l’encodeur enfoncé et tourne-le pour ouvrir les réglages du pas.
-2. Relâche et tourne pour choisir **Hits** (1 à 16 coups). Clique pour passer à **Spread**, puis choisis **25, 50, 75 ou 100 %** de la durée du pas. Un pourcentage plus petit resserre le roulement.
-3. Clique pour sélectionner la **courbe**. Tourne dans un sens pour **Even**, dans l’autre pour **Accelerating**. En accéléré, les intervalles raccourcissent au fil du roulement. Avec deux coups, il n’y a qu’un seul intervalle et les deux courbes sont identiques.
-4. Clique pour revenir à la grille. Active le pas s’il est vide. Un appui d’environ une seconde, suivi du relâchement, quitte l’éditeur et sauvegarde les réglages avec les six pistes.
+2. Relâche et tourne pour choisir **Hits**, **Spread** ou **Curve**. Clique pour modifier la ligne, tourne pour régler sa valeur, puis clique pour valider.
+3. **Hits** règle le nombre de coups de 1 à 16. **Spread** règle la fenêtre à **25, 50, 75 ou 100 %** du pas. **Curve** choisit entre **Even** et **Accelerating**. En accéléré, les intervalles raccourcissent au fil du roulement. Les deux courbes donnent le même résultat à deux coups.
+4. Choisis **Back** pour revenir à la grille. Active le pas s’il est vide. Un appui d’environ une seconde, suivi du relâchement, quitte l’éditeur et sauvegarde les réglages avec les six pistes.
 
 Le premier coup suit le début du pas. En **EXT**, le module se base sur le dernier intervalle mesuré et joue un seul coup tant qu’il n’a reçu qu’un front. Un front anticipé interrompt le roulement précédent. Lorsqu’une fenêtre est trop courte pour espacer tous les coups d’au moins 0,75 ms, le module réduit le nombre joué.
 

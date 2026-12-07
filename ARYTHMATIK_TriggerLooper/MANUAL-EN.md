@@ -29,7 +29,7 @@ The menu also has **Tempo** (40 to 240 BPM), **Stop**, and **Start**. Stop silen
 | Hold and turn counterclockwise, then release | Open `MUTE`. |
 | Hold and turn clockwise, then release | Open the menu. |
 
-The footer shows `<Mute` and `Menu>` on either side of `Hold+turn` when these shortcuts are available. Short marks above and below the grid identify the current step.
+The footer shows `L:Mute` and `R:Menu` around `Hold+Turn`. Hold the encoder and turn left for Mute or right for the menu. Short marks above and below the grid identify the current step.
 
 If the encoder turns the wrong way, hold it and turn one detent counterclockwise to reach the menu. Click **Encoder Normal** or **Encoder Reverse** to toggle the direction. The change takes effect immediately and is saved to EEPROM across power cycles.
 
@@ -55,7 +55,7 @@ The looper quantizes a hit to the current or next step according to which half o
 
 1. Select a track, open the menu, and click **Edit track N**.
 2. Turn to move the outline across the pattern. The screen shows steps 1–16 and 17–32 on separate pages. It follows the cursor in the editor and the playhead during playback. Click to toggle the outlined step. A filled cell is active.
-3. On a step, hold the encoder and turn to open its ratchet settings. Turn to choose **Hits** (1 to 16). Click to move to **Spread** (25, 50, 75, or 100% of the step), then to the **curve** (**Even** or **Accelerating**). Click again to return to the grid.
+3. On a step, hold and turn the encoder to open its ratchet menu. Turn to select **Hits** (1 to 16), **Spread** (25, 50, 75, or 100% of the step), or **Curve** (**Even** or **Accelerating**). Click to enter `EDIT`, turn to change the value, then click to confirm. Select **Back** to return to the grid.
 4. Hold for about one second and release to exit and save. You can edit with the clock stopped or with nothing patched to `CLK` or `RST`.
 
 A shorter spread puts the hits closer together. With the accelerating curve, the intervals get shorter as the roll progresses. Two hits have only one interval, so both curves sound the same. In `EXT`, ratchets use the last measured step duration. The first clock edge plays a single hit. An early clock edge cuts the current roll short. If the spread does not allow at least 0.75 ms between all hits, the looper plays fewer of them.

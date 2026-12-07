@@ -34,11 +34,13 @@ constexpr uint8_t stepsPerPage = 16;
 enum class ClockMenu : uint8_t {
   Patterns, Source, Tempo, Rst, Transport, EditTrack, UndoOverdub, ClearAll, EncoderDirection, Exit,
   EditTempo, EditSteps,
-  RatchetHits, RatchetSpread, RatchetCurve, PatternSwitch, PatternCopy, PatternLengthA, PatternLengthB,
+  RatchetHits, RatchetSpread, RatchetCurve, RatchetBack, PatternSwitch, PatternCopy, PatternLengthA, PatternLengthB,
   PatternFill, PatternBack, EditLength, EditFill, LiveMute, Closed
 };
 enum class RstMode : uint8_t { Fill, Reset, Switch };
 constexpr uint8_t clockMenuItems = static_cast<uint8_t>(ClockMenu::Exit) + 1;
+constexpr uint8_t ratchetMenuItems =
+    static_cast<uint8_t>(ClockMenu::RatchetBack) - static_cast<uint8_t>(ClockMenu::RatchetHits) + 1;
 constexpr uint8_t patternMenuItems =
     static_cast<uint8_t>(ClockMenu::PatternBack) - static_cast<uint8_t>(ClockMenu::PatternSwitch) + 1;
 
@@ -78,6 +80,7 @@ bool transportRunning = true;
 bool menuOpenedOnPress = false;
 ClockMenu clockMenu = ClockMenu::Closed;
 uint8_t editStep = 0;
+bool editingRatchetValue = false;
 uint8_t editLength = TriggerLooper::DefaultLength;
 uint8_t editLengthBank = 0;
 TriggerLooper::Steps patternBeforeEdit = 0;
@@ -101,6 +104,7 @@ struct DisplayFrame {
   bool running;
   uint8_t bpm;
   uint8_t editStep;
+  bool editingRatchetValue;
   uint8_t patternLength;
   uint8_t patternLengths[2];
   uint8_t editLength;
@@ -147,8 +151,8 @@ void markBankDirty(uint8_t bank) {
   dirtyBanks |= uint8_t(1) << bank;
 }
 
-bool editingRatchet(ClockMenu item) {
-  return item >= ClockMenu::RatchetHits && item <= ClockMenu::RatchetCurve;
+bool viewingRatchets(ClockMenu item) {
+  return item >= ClockMenu::RatchetHits && item <= ClockMenu::RatchetBack;
 }
 
 uint8_t availableFillTracks() {
@@ -226,7 +230,7 @@ ISR(PCINT0_vect) {
       resetQueued = true;
       displayDirty = true;
     } else if (rstMode == RstMode::Switch &&
-               clockMenu != ClockMenu::EditSteps && !editingRatchet(clockMenu)) {
+               clockMenu != ClockMenu::EditSteps && !viewingRatchets(clockMenu)) {
       fillQueued = false;
       switchQueued = true;
       displayDirty = true;
@@ -467,19 +471,17 @@ void scanButton() {
       patternBeforeEdit = noteBanks[activeBank][looper.track];
       memcpy(ratchetsBeforeEdit, ratchetBanks[activeBank].data[looper.track], sizeof ratchetsBeforeEdit);
       clockMenu = ClockMenu::EditSteps;
-    } else if (clockMenu == ClockMenu::EditSteps || editingRatchet(clockMenu)) {
+    } else if (clockMenu == ClockMenu::EditSteps || viewingRatchets(clockMenu)) {
       if (holdTicks >= longPressTicks) {
         finishStepEdit();
       } else if (clockMenu == ClockMenu::EditSteps) {
         const TriggerLooper::Steps step = TriggerLooper::stepBit(editStep);
         noteBanks[activeBank][looper.track] ^= step;
         preserveUndoSteps(looper.track, step);
-      } else if (clockMenu == ClockMenu::RatchetHits) {
-        clockMenu = ClockMenu::RatchetSpread;
-      } else if (clockMenu == ClockMenu::RatchetSpread) {
-        clockMenu = ClockMenu::RatchetCurve;
-      } else {
+      } else if (clockMenu == ClockMenu::RatchetBack) {
         clockMenu = ClockMenu::EditSteps;
+      } else {
+        editingRatchetValue = !editingRatchetValue;
       }
     } else if (clockMenu == ClockMenu::UndoOverdub) {
       undoOverdub();
@@ -578,6 +580,7 @@ void updateEncoder() {
           displayDirty = true;
         } else if (clockMenu == ClockMenu::EditSteps && !menuOpenedOnPress) {
           clockMenu = ClockMenu::RatchetHits;
+          editingRatchetValue = false;
           menuOpenedOnPress = true;
           displayDirty = true;
         }
@@ -598,7 +601,13 @@ void updateEncoder() {
         const int8_t movement = delta % length;
         editStep = (editStep + movement + length) % length;
         displayDirty = true;
-      } else if (editingRatchet(clockMenu)) {
+      } else if (viewingRatchets(clockMenu) && !editingRatchetValue) {
+        const uint8_t first = static_cast<uint8_t>(ClockMenu::RatchetHits);
+        const uint8_t item = static_cast<uint8_t>(clockMenu) - first;
+        const int8_t movement = delta % ratchetMenuItems;
+        clockMenu = static_cast<ClockMenu>(first + (item + movement + ratchetMenuItems) % ratchetMenuItems);
+        displayDirty = true;
+      } else if (viewingRatchets(clockMenu)) {
         RatchetGrid& settings = ratchetBanks[activeBank];
         const uint8_t previous = settings.data[looper.track][editStep];
         Ratchet setting = settings.get(looper.track, editStep);
@@ -641,28 +650,38 @@ void updateEncoder() {
   }
 }
 
-void drawRatchetMenu(ClockMenu item, Ratchet setting, uint8_t track, uint8_t step) {
+void drawRatchetMenu(const DisplayFrame& frame) {
+  const ClockMenu item = frame.menu;
+  const Ratchet setting = frame.ratchet;
   display.setCursor(0, 1);
   display.print(F("P"));
-  display.print(track + 1);
+  display.print(frame.looper.track + 1);
   display.print(F(" STEP "));
-  display.print(step + 1);
+  display.print(frame.editStep + 1);
+  if (frame.editingRatchetValue) {
+    display.setCursor(104, 1);
+    display.print(F("EDIT"));
+  }
   display.drawFastHLine(0, 11, 128, PageOled::White);
 
-  display.setCursor(0, 19);
+  display.setCursor(0, 16);
   display.print(item == ClockMenu::RatchetHits ? '>' : ' ');
   display.print(F(" Hits "));
   display.print(setting.hits);
 
-  display.setCursor(0, 34);
+  display.setCursor(0, 27);
   display.print(item == ClockMenu::RatchetSpread ? '>' : ' ');
   display.print(F(" Spread "));
   display.print(setting.quarters * 25);
   display.print('%');
 
-  display.setCursor(0, 49);
+  display.setCursor(0, 38);
   display.print(item == ClockMenu::RatchetCurve ? '>' : ' ');
-  display.print(setting.accelerating ? F(" Accelerating") : F(" Even"));
+  display.print(setting.accelerating ? F(" Curve Accelerating") : F(" Curve Even"));
+
+  display.setCursor(0, 49);
+  display.print(item == ClockMenu::RatchetBack ? '>' : ' ');
+  display.print(F(" Back"));
 }
 
 char bankLetter(uint8_t bank) {
@@ -922,11 +941,11 @@ void drawGridFooter(const DisplayFrame& frame) {
     }
   } else {
     display.setCursor(0, footerY);
-    display.print(F("<Mute"));
+    display.print(F("L:Mute"));
     display.setCursor(37, footerY);
-    display.print(F("Hold+turn"));
-    display.setCursor(98, footerY);
-    display.print(F("Menu>"));
+    display.print(F("Hold+Turn"));
+    display.setCursor(92, footerY);
+    display.print(F("R:Menu"));
   }
 }
 
@@ -934,8 +953,8 @@ void drawDisplayPage(const DisplayFrame& frame) {
   const TriggerLooper& view = frame.looper;
   const bool editingSteps = frame.menu == ClockMenu::EditSteps;
   if (frame.menu != ClockMenu::Closed && frame.menu != ClockMenu::LiveMute && !editingSteps) {
-    if (editingRatchet(frame.menu)) {
-      drawRatchetMenu(frame.menu, frame.ratchet, view.track, frame.editStep);
+    if (viewingRatchets(frame.menu)) {
+      drawRatchetMenu(frame);
     } else if (frame.menu == ClockMenu::EditFill) {
       drawFillMenu(frame);
     } else if (viewingPatterns(frame.menu)) {
@@ -1046,6 +1065,7 @@ void updateDisplay() {
       displayFrame.running = transportRunning;
       displayFrame.bpm = internalClock.tempo.bpm;
       displayFrame.editStep = editStep;
+      displayFrame.editingRatchetValue = editingRatchetValue;
       displayFrame.editLength = editLength;
       displayFrame.editLengthBank = editLengthBank;
       displayFrame.patternLengths[0] = patternLengths[0];

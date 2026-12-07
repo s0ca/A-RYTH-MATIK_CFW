@@ -14,7 +14,7 @@ constexpr uint8_t displayData = 0x40;
 constexpr uint8_t dataPerTransfer = 31;  // Wire's 32-byte buffer also holds the control byte.
 constexpr uint32_t standardBus = 100000UL;
 constexpr uint32_t fastBusRate = 400000UL;
-constexpr uint16_t bootHoldMs = 2000;
+constexpr uint16_t bootHoldMs = 1400;
 }
 
 bool PageOled::begin() {
